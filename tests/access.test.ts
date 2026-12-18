@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canRead, canReview, canWrite, homePath, isMentorPath, type Viewer } from '../shared/utils/access'
+import { canRead, canReview, canWrite, homePath, isMentorPath, needsSession, type Viewer } from '../shared/utils/access'
 
 const student: Viewer = { id: 'student-1', role: 'STUDENT' }
 const otherStudent: Viewer = { id: 'student-2', role: 'STUDENT' }
@@ -33,5 +33,14 @@ describe('access rules', () => {
     expect(isMentorPath('/mentor/submissions/abc')).toBe(true)
     expect(isMentorPath('/mentorship')).toBe(false)
     expect(isMentorPath('/')).toBe(false)
+  })
+
+  it('closes every API route except the public ones, and all content endpoints', () => {
+    for (const open of ['/api/health', '/api/auth/login', '/api/_auth/session', '/login', '/weeks/1', '/sw.js']) {
+      expect(needsSession(open), open).toBe(false)
+    }
+    for (const closed of ['/api/progress', '/api/auth/logout', '/__nuxt_content/days/sql_dump.txt', '/__nuxt_content/weeks/query']) {
+      expect(needsSession(closed), closed).toBe(true)
+    }
   })
 })

@@ -29,3 +29,11 @@ export function canReview(viewer: Viewer): boolean {
 export function isMentorPath(path: string): boolean {
   return path === '/mentor' || path.startsWith('/mentor/')
 }
+
+const PUBLIC_API = new Set(['/api/health', '/api/auth/login', '/api/_auth/session'])
+
+/** Server paths that need a session: every API route except the public ones, and all content endpoints (the course is private). */
+export function needsSession(path: string): boolean {
+  if (path.startsWith('/__nuxt_content/')) return true
+  return path.startsWith('/api/') && !PUBLIC_API.has(path)
+}

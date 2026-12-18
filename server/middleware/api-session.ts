@@ -1,8 +1,4 @@
-// Every API route needs a session, except the ones listed here.
-const PUBLIC_API = new Set(['/api/health', '/api/auth/login', '/api/_auth/session'])
-
+// Every API route and every content endpoint needs a session (see needsSession).
 export default defineEventHandler(async (event) => {
-  const path = getRequestURL(event).pathname
-  if (!path.startsWith('/api/') || PUBLIC_API.has(path)) return
-  await requireUserSession(event)
+  if (needsSession(getRequestURL(event).pathname)) await requireUserSession(event)
 })

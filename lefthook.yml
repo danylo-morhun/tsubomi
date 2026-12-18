@@ -1,0 +1,16 @@
+# Git hooks (installed by `pnpm install` via the prepare script)
+pre-commit:
+  commands:
+    eslint:
+      glob: "*.{js,mjs,ts,vue}"
+      run: pnpm exec eslint --no-warn-ignored {staged_files}
+    public-guard:
+      run: node scripts/check-public.mjs {staged_files}
+    gitleaks:
+      # Skipped when gitleaks isn't installed (brew install gitleaks)
+      run: if command -v gitleaks >/dev/null 2>&1; then gitleaks git --staged --redact --no-banner .; fi
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}

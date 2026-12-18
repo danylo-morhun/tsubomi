@@ -32,3 +32,7 @@ logs/
 
 # Design exploration, kept locally
 prototypes/
+
+# Generated
+server/generated/
+.public-guard

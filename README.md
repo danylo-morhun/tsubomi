@@ -54,7 +54,6 @@ the app runs on port 3000. `.env.example` lists every variable and what it is fo
 | `pnpm lint`      | ESLint                               |
 | `pnpm typecheck` | type check                           |
 | `pnpm test`      | Vitest                               |
-| `pnpm test:e2e`  | Playwright                           |
 | `pnpm build`     | production build                     |
 
 ## license

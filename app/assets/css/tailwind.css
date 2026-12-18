@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+/* Kaika: two inks on a warm sheet. Default palette and type scale are removed on purpose,
+   so only these tokens exist. */
+@theme {
+  --color-*: initial;
+  --color-ground: #fdf8f8;
+  --color-lobe: #f9dfe5;
+  --color-lobe-2: #fcedf0;
+  --color-pink: #e98aa3;
+  --color-pink-text: #c4506f;
+  --color-ink: #4b2f3a;
+  --color-ink-2: #6b525d;
+  --color-on-ink: #fdf8f8;
+  --color-rule: #4b2f3a24;
+
+  --font-*: initial;
+  --font-sans: "Manrope Variable", sans-serif;
+
+  --text-*: initial;
+  --text-numeral: 9.375rem;
+  --text-numeral--line-height: 1;
+  --text-display: 2.25rem;
+  --text-display--line-height: 1.02;
+  --text-headline: 1.9375rem;
+  --text-headline--line-height: 1.02;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.02;
+  --text-wordmark: 1.1875rem;
+  --text-wordmark--line-height: 1.02;
+  --text-bar: 1rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.55;
+  --text-body-sm: 0.9375rem;
+  --text-body-sm--line-height: 1.45;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-button: 1.0625rem;
+  --text-button--line-height: 1.2;
+  --text-tab: 0.6875rem;
+  --text-tab--line-height: 1.2;
+
+  --radius-well: 20px;
+  --radius-panel: 30px;
+
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font: 400 var(--text-body) / var(--text-body--line-height) var(--font-sans);
+  }
+
+  ::selection {
+    background: var(--color-lobe);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Heavy, tight display face. */
+  .disp {
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+  }
+
+  /* Liquid glass: navigation layer only (tab bar, top bar, back button, header chips). */
+  .glass {
+    --g-tint: rgb(253 248 248 / 0.68);
+    position: relative;
+    background: var(--g-tint);
+    -webkit-backdrop-filter: blur(14px) saturate(185%);
+    backdrop-filter: blur(14px) saturate(185%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      inset 0 -1px 0 rgb(75 47 58 / 0.06),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.55),
+      0 10px 30px -8px rgb(75 47 58 / 0.22),
+      0 2px 6px rgb(75 47 58 / 0.06);
+  }
+
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 0.45), transparent 55%);
+    mix-blend-mode: soft-light;
+  }
+
+  .glass-chip {
+    --g-tint: rgb(253 248 248 / 0.6);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--color-ground);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: var(--color-ground);
+    }
+  }
+
+  /* Link action: ink label with a pink underline. */
+  .link-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--color-pink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: opacity !important;
+    animation: none !important;
+  }
+}

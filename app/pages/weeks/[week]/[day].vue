@@ -24,6 +24,10 @@ useHead({ title: () => `${day.value?.title ?? 'День'} · Tsubomi` })
     <DayLobe :day="day" />
 
     <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
+      <HandInSection
+        v-if="day.needsDocument"
+        :day-id="day.dayId"
+      />
       <section v-if="day.fridayPrep">
         <h2 class="disp mb-1.5 text-title">
           До п’ятниці

@@ -14,6 +14,10 @@ const dayLink = computed(() => `/weeks/${props.day.week}/${props.day.weekday}`)
     <section aria-label="Прогрес тижня">
       <WeekTicks :marks="marks" />
     </section>
+    <HandInSection
+      v-if="props.day.needsDocument"
+      :day-id="props.day.dayId"
+    />
     <section v-if="props.day.fridayPrep">
       <h2 class="disp mb-1.5 text-title">
         До п’ятниці

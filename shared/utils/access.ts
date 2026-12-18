@@ -1,0 +1,31 @@
+export type Role = 'STUDENT' | 'MENTOR'
+
+export interface Viewer {
+  id: string
+  role: Role
+}
+
+/** Start page for each role. */
+export function homePath(role: Role): string {
+  return role === 'MENTOR' ? '/mentor' : '/'
+}
+
+/** Student reads only her own data; mentor reads the student's data. */
+export function canRead(viewer: Viewer, ownerId: string): boolean {
+  return viewer.role === 'MENTOR' || viewer.id === ownerId
+}
+
+/** Student writes only her own data; mentor never writes student data directly. */
+export function canWrite(viewer: Viewer, ownerId: string): boolean {
+  return viewer.role === 'STUDENT' && viewer.id === ownerId
+}
+
+/** Only the mentor sets review status and review comment. */
+export function canReview(viewer: Viewer): boolean {
+  return viewer.role === 'MENTOR'
+}
+
+/** Pages only the mentor opens. */
+export function isMentorPath(path: string): boolean {
+  return path === '/mentor' || path.startsWith('/mentor/')
+}

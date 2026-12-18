@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { canRead, canReview, canWrite, homePath, isMentorPath, type Viewer } from '../shared/utils/access'
+
+const student: Viewer = { id: 'student-1', role: 'STUDENT' }
+const otherStudent: Viewer = { id: 'student-2', role: 'STUDENT' }
+const mentor: Viewer = { id: 'mentor-1', role: 'MENTOR' }
+
+describe('access rules', () => {
+  it('student reads and writes only her own data', () => {
+    expect(canRead(student, 'student-1')).toBe(true)
+    expect(canWrite(student, 'student-1')).toBe(true)
+    expect(canRead(otherStudent, 'student-1')).toBe(false)
+    expect(canWrite(otherStudent, 'student-1')).toBe(false)
+  })
+
+  it('mentor reads student data but does not write it', () => {
+    expect(canRead(mentor, 'student-1')).toBe(true)
+    expect(canWrite(mentor, 'student-1')).toBe(false)
+  })
+
+  it('only the mentor reviews', () => {
+    expect(canReview(mentor)).toBe(true)
+    expect(canReview(student)).toBe(false)
+  })
+
+  it('sends each role to its start page', () => {
+    expect(homePath('STUDENT')).toBe('/')
+    expect(homePath('MENTOR')).toBe('/mentor')
+  })
+
+  it('detects mentor pages', () => {
+    expect(isMentorPath('/mentor')).toBe(true)
+    expect(isMentorPath('/mentor/submissions/abc')).toBe(true)
+    expect(isMentorPath('/mentorship')).toBe(false)
+    expect(isMentorPath('/')).toBe(false)
+  })
+})

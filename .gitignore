@@ -1,0 +1,34 @@
+# Dependencies and build output
+node_modules/
+.output/
+.nuxt/
+.nitro/
+.cache/
+.data/
+dist/
+
+# Env and secrets
+.env*
+!.env.example
+*.pem
+*.key
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+logs/
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
+.impeccable/hook.cache.json
+
+# Design exploration, kept locally
+prototypes/

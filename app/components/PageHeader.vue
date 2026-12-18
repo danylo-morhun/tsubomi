@@ -11,20 +11,25 @@ const props = defineProps<{
 
 const titleEl = useTemplateRef<HTMLElement>('titleEl')
 const collapsed = ref(false)
+let observer: IntersectionObserver | undefined
 
-function observe(target: Element) {
-  const observer = new IntersectionObserver(
+// The large title may move (own h1 or one inside a lobe), so re-observe whenever it changes.
+async function observe() {
+  observer?.disconnect()
+  await nextTick()
+  const target = props.titleInContent ? document.querySelector('[data-large-title]') : titleEl.value
+  collapsed.value = false
+  if (!target) return
+  observer = new IntersectionObserver(
     ([entry]) => { collapsed.value = !!entry && !entry.isIntersecting },
     { rootMargin: '-56px 0px 0px 0px' },
   )
   observer.observe(target)
-  onBeforeUnmount(() => observer.disconnect())
 }
 
-onMounted(() => {
-  const target = props.titleInContent ? document.querySelector('[data-large-title]') : titleEl.value
-  if (target) observe(target)
-})
+onMounted(observe)
+watch(() => [props.titleInContent, props.title], observe)
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -65,7 +70,7 @@ onMounted(() => {
     </NuxtLink>
     <span
       v-else
-      class="disp text-wordmark"
+      class="disp text-wordmark lg:invisible"
     >Tsubomi</span>
     <span
       v-if="props.chip"

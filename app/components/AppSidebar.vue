@@ -6,7 +6,7 @@ const logout = useLogout()
 </script>
 
 <template>
-  <aside class="sticky top-0 h-dvh p-3">
+  <aside class="sticky top-0 z-20 h-dvh p-3">
     <nav
       aria-label="Основна навігація"
       class="glass flex h-full flex-col rounded-panel p-2"

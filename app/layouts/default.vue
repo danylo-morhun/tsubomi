@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+  <div class="min-h-dvh overflow-x-clip lg:grid lg:grid-cols-[17rem_1fr]">
     <AppSidebar class="hidden lg:block" />
     <div class="mx-auto flex min-h-dvh w-full max-w-[600px] flex-col lg:max-w-[46rem] lg:px-6">
       <main class="flex-1 lg:pb-16">

@@ -39,6 +39,12 @@ export function useCourse() {
     return weekProgress(ordered.value, week, done.value)
   }
 
+  function marksOf(week: number) {
+    return dayMarks(ordered.value, week, done.value)
+  }
+
+  const overall = computed(() => courseProgress(ordered.value, done.value))
+
   /** A broken prompt in the content hides the copy button instead of breaking the screen. */
   function promptFor(prompt: DayPrompt | undefined) {
     if (!prompt || !templates.value.length) return null
@@ -69,5 +75,5 @@ export function useCourse() {
     }
   }
 
-  return { ready, days: ordered, weeks, done, today, canMark, daysOfWeek, progressOf, promptFor, setDone }
+  return { ready, days: ordered, weeks, done, today, canMark, daysOfWeek, progressOf, marksOf, overall, promptFor, setDone }
 }

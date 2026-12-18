@@ -4,10 +4,7 @@ const { ready, weeks, today, progressOf } = useCourse()
 await ready
 
 function state(week: number) {
-  const { done, total } = progressOf(week)
-  if (total && done === total) return 'done' as const
-  if (today.value?.week === week) return 'current' as const
-  return 'upcoming' as const
+  return weekState(progressOf(week), today.value?.week === week)
 }
 
 function caption(week: number) {

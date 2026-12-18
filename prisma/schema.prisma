@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../server/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+}
+
+enum ReviewStatus {
+  SUBMITTED
+  NEEDS_CHANGES
+  ACCEPTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role
+  createdAt    DateTime @default(now())
+
+  progress    DayProgress[]
+  submissions Submission[]
+  glossary    GlossaryEntry[]
+  quizAnswers QuizAnswer[]
+}
+
+model DayProgress {
+  userId String
+  dayId  String
+  doneAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dayId])
+}
+
+model Submission {
+  id            String       @id @default(cuid())
+  userId        String
+  dayId         String
+  url           String
+  comment       String?
+  status        ReviewStatus @default(SUBMITTED)
+  mentorComment String?
+  createdAt     DateTime     @default(now())
+  reviewedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayId])
+  @@index([status])
+}
+
+model GlossaryEntry {
+  id            String   @id @default(cuid())
+  userId        String
+  term          String
+  translation   String?
+  explanation   String?
+  week          Int?
+  fromWeekTerms Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, term])
+}
+
+model QuizAnswer {
+  id         String   @id @default(cuid())
+  userId     String
+  week       Int
+  questionId String
+  choice     Int?
+  text       String?
+  isCorrect  Boolean?
+  answeredAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@index([userId, week])
+}

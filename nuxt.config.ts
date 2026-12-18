@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 const ground = '#fdf8f8'
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', 'nuxt-auth-utils', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/eslint', '@nuxt/content', 'nuxt-auth-utils', '@vite-pwa/nuxt'],
   devtools: { enabled: true },
 
   app: {
@@ -27,6 +27,11 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/tailwind.css'],
 
+  content: {
+    // Node's built-in SQLite: no native build step, and content tables stay out of the Prisma database.
+    experimental: { sqliteConnector: 'native' },
+  },
+
   runtimeConfig: {
     session: {
       maxAge: 60 * 60 * 24 * 30,
@@ -37,6 +42,17 @@ export default defineNuxtConfig({
 
   vite: {
     plugins: [tailwindcss()],
+  },
+
+  hooks: {
+    // The course is private. Nuxt Content prerenders its SQL dumps into public files, which would
+    // skip the session check (and, built without a session, would hold a 401 page instead of data).
+    // Served by the server handler instead, behind server/middleware/api-session.ts.
+    'nitro:config'(config) {
+      for (const [route, rule] of Object.entries(config.routeRules ?? {})) {
+        if (route.startsWith('/__nuxt_content/') && route.endsWith('/sql_dump.txt')) rule.prerender = false
+      }
+    },
   },
 
   eslint: {
@@ -66,6 +82,8 @@ export default defineNuxtConfig({
       // Pages are rendered on the server behind a session, so only static assets are precached.
       navigateFallback: undefined,
       globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
+      // The module adds a `_payload.json` pattern for prerendered routes; there are none here.
+      globStrict: false,
     },
     client: {
       installPrompt: false,

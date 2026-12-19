@@ -1,0 +1,132 @@
+name: Deploy
+
+# Manual only: run it from the Actions tab. Builds on the VPS (deploy/tsubomi-deploy) over SSH
+# with a key that can only call tsubomi-deploy; going live is a symlink switch and a restart.
+# Migrations run only when prisma/migrations changed since the live release, and only after
+# approval in the `production-migrations` environment.
+# Host, known_hosts and site URL are secrets, not vars: this repository's logs are public.
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VPS_HOST: ${{ secrets.VPS_HOST }}
+  SITE_URL: ${{ secrets.SITE_URL }}
+  # Pasted into each step that talks to the VPS (the key comes from the step env)
+  SSH_SETUP: |
+    install -m700 -d ~/.ssh
+    printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+    printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+jobs:
+  plan:
+    name: Plan
+    if: github.ref == 'refs/heads/main' && inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      migrations: ${{ steps.plan.outputs.migrations }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compare main with the live release
+        id: plan
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          ${{ env.SSH_SETUP }}
+          sha=$(git rev-parse HEAD)
+          live=$(ssh "$VPS_HOST" revision || true)
+          echo "Live release: ${live:-none}, main: $sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ -z "$live" ] || ! git cat-file -e "$live^{commit}" 2>/dev/null; then
+            echo "Live commit unknown here, treating migrations as pending"
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$live" HEAD -- prisma/migrations; then
+            echo "migrations=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only "$live" HEAD -- prisma/migrations
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          fi
+          git log --oneline "${live:-HEAD~1}..HEAD" 2>/dev/null || true
+
+  migrate:
+    name: Migrate production database
+    needs: plan
+    if: needs.plan.outputs.migrations == 'true'
+    runs-on: ubuntu-latest
+    environment: production-migrations
+    steps:
+      - name: Build the release and migrate the database on the VPS
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          ${{ env.SSH_SETUP }}
+          ssh "$VPS_HOST" migrate "${{ needs.plan.outputs.sha }}"
+
+  deploy:
+    name: Deploy to VPS
+    needs: [plan, migrate]
+    if: always() && needs.plan.result == 'success' && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+    steps:
+      - name: Build and go live
+        run: |
+          ${{ env.SSH_SETUP }}
+          ssh "$VPS_HOST" deploy "${{ needs.plan.outputs.sha }}"
+      - name: Smoke test
+        id: smoke
+        run: |
+          fail=0
+          check() {
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$SITE_URL$2")
+            echo "$code $2 (want $1)"
+            [ "$code" = "$1" ] || fail=1
+          }
+          check 200 /api/health
+          check 200 /login
+          check 200 /manifest.webmanifest
+          check 401 /api/progress
+          check 401 /__nuxt_content/days/sql_dump.txt
+          curl -s "$SITE_URL/api/health" | grep -q '"ok":true' || fail=1
+          exit $fail
+      - name: Roll back on failed smoke test
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          ${{ env.SSH_SETUP }}
+          ssh "$VPS_HOST" rollback
+
+  rollback:
+    name: Roll back to the previous release
+    if: inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Switch back on the VPS
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          ${{ env.SSH_SETUP }}
+          ssh "$VPS_HOST" rollback
+          echo "Live release: $(ssh "$VPS_HOST" revision)"

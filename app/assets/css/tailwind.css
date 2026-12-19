@@ -154,7 +154,7 @@
    while its content stays on the column. Unlayered on purpose, so it beats the lobe's padding utilities. Sidebar 17rem, column 46rem with 1.5rem padding. */
 @media (width >= 64rem) {
   .lobe-bleed {
-    --side: max(1.5rem, calc((100vw - 17rem - 46rem) / 2 + 1.5rem));
+    --side: max(1.5rem, calc((100vw - 17rem - var(--col, 46rem)) / 2 + 1.5rem));
     margin-left: calc(-1 * (var(--side) + 17rem));
     margin-right: calc(-1 * var(--side));
     padding-left: calc(var(--side) + 17rem + 20px);

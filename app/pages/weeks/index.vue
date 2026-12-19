@@ -1,7 +1,11 @@
 <script setup lang="ts">
 useHead({ title: 'Тижні · Tsubomi' })
-const { ready, weeks, today, progressOf } = useCourse()
-await ready
+const { ready, weeks, progressOf } = useCourse()
+const cycle = useCycle()
+const work = useSubmissions()
+await Promise.all([ready, cycle.ready, work.ready])
+const { docs } = useDocs()
+const today = cycle.today
 
 function state(week: number) {
   return weekState(progressOf(week), today.value?.week === week)
@@ -9,8 +13,9 @@ function state(week: number) {
 
 function caption(week: number) {
   const { done, total } = progressOf(week)
-  const count = `${done} з ${total} днів`
-  return today.value?.week === week ? `Зараз · ${count}` : count
+  const count = `${done} з ${total} занять`
+  const stage = docs.value.get(week)?.week.artifact ? ` · ${DOC_STAGE_LABELS[docs.value.get(week)!.stage]}` : ''
+  return `${today.value?.week === week ? 'Зараз · ' : ''}${count}${stage}`
 }
 </script>
 

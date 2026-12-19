@@ -1,15 +1,18 @@
 <script setup lang="ts">
 const route = useRoute()
 const number = computed(() => Number(route.params.week))
-const { ready, weeks, today, done, daysOfWeek, progressOf } = useCourse()
-await ready
+const { ready, weeks, done, daysOfWeek, progressOf } = useCourse()
+const cycle = useCycle()
+const work = useSubmissions()
+await Promise.all([ready, cycle.ready, work.ready])
+const { docs } = useDocs()
+const today = cycle.today
 
 const week = computed(() => weeks.value.find(w => w.number === number.value))
 const days = computed(() => daysOfWeek(number.value))
 const progress = computed(() => progressOf(number.value))
-const quiz = computed(() => quizSummary(week.value?.quiz ?? []))
-const { byQuestion } = useQuiz(number)
-const answeredCount = computed(() => (week.value?.quiz ?? []).filter(item => byQuestion.value.has(item.id)).length)
+const doc = computed(() => docs.value.get(number.value))
+const marks = computed(() => marksByCriterion(doc.value?.latest?.checks ?? []))
 
 if (!week.value) {
   throw createError({ statusCode: 404, message: 'Тиждень не знайдено' })
@@ -24,9 +27,9 @@ function dayState(dayId: string) {
 }
 
 function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
-  const name = WEEKDAYS_SHORT[day.weekday - 1]
+  const name = `Заняття ${day.weekday}`
   if (done.value.has(day.dayId)) return `${name} · зроблено`
-  if (today.value?.dayId === day.dayId) return `Сьогодні · ~${day.minutes} хв`
+  if (today.value?.dayId === day.dayId) return `${name} · зараз · ~${day.minutes} хв`
   return `${name} · ~${day.minutes} хв`
 }
 </script>
@@ -57,18 +60,47 @@ function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
       <p class="max-w-[27ch]">
         {{ week.goal }}
       </p>
+      <div
+        v-if="doc && week.artifact"
+        class="mt-5 mr-[72px] mb-8 rounded-well bg-ground px-4 py-3.5"
+      >
+        <p class="text-label font-semibold">
+          Документ тижня · {{ DOC_STAGE_LABELS[doc.stage] }}
+        </p>
+        <p class="mb-2.5 leading-snug">
+          {{ week.artifact.title }}
+        </p>
+        <WeekTicks
+          v-if="doc.stage !== 'none' && doc.ticks.length"
+          :marks="doc.ticks"
+          :caption="`${doc.ticks.filter(Boolean).length} з ${doc.ticks.length} критеріїв`"
+        />
+        <a
+          v-if="doc.latest"
+          :href="doc.latest.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-action mt-2.5"
+        ><AppIcon name="link" />Відкрити документ</a>
+        <p
+          v-else
+          class="text-label text-ink-2"
+        >
+          Чернетку пишеш на занятті {{ doc.draftDay?.weekday ?? 2 }}.
+        </p>
+      </div>
       <BudMark
         class="absolute right-3 -bottom-1"
         :openness="progress.total ? progress.done / progress.total : 0"
         :size="56"
-        :label="`Бутон тижня ${week.number}: зроблено ${progress.done} з ${progress.total} днів`"
+        :label="`Бутон тижня ${week.number}: зроблено ${progress.done} з ${progress.total} занять`"
       />
     </LobeField>
 
     <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
       <section>
         <h2 class="disp mb-1.5 text-title">
-          Дні
+          Заняття
         </h2>
         <ul>
           <li
@@ -83,13 +115,33 @@ function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
             >
               <DayStatus
                 :state="dayState(day.dayId)"
-                :label="WEEKDAYS_SHORT[day.weekday - 1] ?? ''"
+                :label="String(day.weekday)"
               />
               <span class="leading-snug">
                 {{ day.title }}
                 <span class="block text-label text-ink-2">{{ dayCaption(day) }}</span>
               </span>
             </NuxtLink>
+          </li>
+        </ul>
+      </section>
+
+      <section v-if="week.artifact?.rubric.length">
+        <h2 class="disp mb-1.5 text-title">
+          Критерії документа
+        </h2>
+        <ul>
+          <li
+            v-for="criterion in week.artifact.rubric"
+            :key="criterion.id"
+            class="border-rule [&+&]:border-t"
+          >
+            <CriterionMarks
+              :text="criterion.text"
+              :self="marks.get(criterion.id)?.self"
+              :ai="marks.get(criterion.id)?.ai"
+              :mentor="marks.get(criterion.id)?.mentor"
+            />
           </li>
         </ul>
       </section>
@@ -137,31 +189,5 @@ function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
         </a>
       </section>
     </div>
-
-    <section
-      v-if="quiz.total"
-      class="mx-3 mt-1.5 mb-6 rounded-[30px] bg-lobe px-5 pt-[22px] pb-5"
-      aria-labelledby="self-check-title"
-    >
-      <h2
-        id="self-check-title"
-        class="disp mb-1 text-[1.3125rem]"
-      >
-        Самоперевірка
-      </h2>
-      <p class="mb-3.5">
-        {{ quiz.total }} питань: {{ quiz.choice }} тестові з розбором і {{ quiz.open }} відкриті.
-        {{ answeredCount ? `Відповіді: ${answeredCount} з ${quiz.total}.` : 'Найкраще — наприкінці тижня.' }}
-      </p>
-      <NuxtLink
-        :to="`/weeks/${week.number}/quiz`"
-        class="flex min-h-[60px] items-center justify-between rounded-full bg-ground pr-2 pl-[22px] text-button font-semibold transition-transform duration-400 ease-spring active:scale-[.97]"
-      >
-        {{ answeredCount === quiz.total ? 'Переглянути відповіді' : answeredCount ? 'Продовжити' : 'Пройти самоперевірку' }}
-        <span class="grid size-11 place-items-center rounded-full bg-ink text-on-ink">
-          <AppIcon name="quiz" />
-        </span>
-      </NuxtLink>
-    </section>
   </div>
 </template>

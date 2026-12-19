@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mentorNext, recentFirst, reviewQueue } from '../shared/utils/overview'
+import { checkGaps, marksByCriterion, mentorNext, missedCards, readyWeeks, recentFirst, reviewQueue } from '../shared/utils/overview'
 
 const now = new Date('2026-12-19T12:00:00Z')
 
@@ -43,5 +43,38 @@ describe('mentor next action', () => {
   it('then a final version waiting for review, else calm', () => {
     expect(mentorNext([], [work('f', 'FINAL', '2027-01-03')])).toEqual({ kind: 'final', id: 'f' })
     expect(mentorNext([], [work('f', 'FINAL', '2027-01-03', { status: 'ACCEPTED' })])).toEqual({ kind: 'calm' })
+  })
+})
+
+describe('mentor signals', () => {
+  const days = [
+    { dayId: 'w1-d2', week: 1, kind: 'draft', handIn: 'draft' },
+    { dayId: 'w1-d4', week: 1, kind: 'transfer', handIn: 'none' },
+    { dayId: 'w2-d2', week: 2, kind: 'draft', handIn: 'draft' },
+  ]
+
+  it('finds weeks ready for a meeting', () => {
+    expect(readyWeeks(days, new Set(['w1-d2']), new Set())).toEqual([])
+    expect(readyWeeks(days, new Set(['w1-d4']), new Set())).toEqual([1])
+    expect(readyWeeks(days, new Set(['w1-d4']), new Set([1]))).toEqual([])
+    expect(readyWeeks(days, new Set(['w2-d2']), new Set())).toEqual([2])
+  })
+
+  it('finds cards she keeps missing', () => {
+    const answers = [
+      { cardId: 'a', result: 'NO' }, { cardId: 'a', result: 'NO' }, { cardId: 'a', result: 'KNEW' },
+      { cardId: 'b', result: 'NO' }, { cardId: 'c', result: 'NO' }, { cardId: 'c', result: 'NO' }, { cardId: 'c', result: 'NO' },
+    ]
+    expect(missedCards(answers)).toEqual([{ cardId: 'c', misses: 3 }, { cardId: 'a', misses: 2 }])
+  })
+
+  it('groups the three marks and finds where she and the AI disagree', () => {
+    const checks = [
+      { criterionId: 'r1', by: 'SELF', met: true }, { criterionId: 'r1', by: 'AI', met: false },
+      { criterionId: 'r2', by: 'SELF', met: true }, { criterionId: 'r2', by: 'AI', met: true },
+      { criterionId: 'r3', by: 'SELF', met: false }, { criterionId: 'r3', by: 'MENTOR', met: true },
+    ]
+    expect(marksByCriterion(checks).get('r3')).toEqual({ self: false, mentor: true })
+    expect(checkGaps(checks)).toEqual(['r1'])
   })
 })

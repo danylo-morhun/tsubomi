@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { buildPrompt, type DayPrompt, type PromptTemplate } from '../shared/utils/prompt'
+import { buildPrompt, rubricText, type DayPrompt, type PromptTemplate } from '../shared/utils/prompt'
 
 const dir = resolve(process.env.CONTENT_DIR ?? '../tsubomi-content')
 const present = existsSync(join(dir, 'weeks'))
@@ -24,12 +24,13 @@ describe.skipIf(!present)('course content', () => {
     })
 
   const weekDirs = readdirSync(join(dir, 'weeks')).sort()
+  const weeks = weekDirs.map(w => ({ file: `weeks/${w}/index.md`, ...frontmatter(join(dir, 'weeks', w, 'index.md')) }))
   const days = weekDirs.flatMap(w => readdirSync(join(dir, 'weeks', w))
     .filter(f => /^\d\.md$/.test(f))
     .map(f => ({ file: `weeks/${w}/${f}`, ...frontmatter(join(dir, 'weeks', w, f)) })))
 
-  it('has the context prompt and the four templates', () => {
-    expect(templates.map(t => t.id).sort()).toEqual(['context', 'explain', 'new-topic', 'review', 'roleplay'])
+  it('has the context prompt and the templates', () => {
+    expect(templates.map(t => t.id).sort()).toEqual(['case', 'context', 'explain', 'new-topic', 'review', 'roleplay'])
   })
 
   it('has unique day ids that match their place', () => {
@@ -38,14 +39,42 @@ describe.skipIf(!present)('course content', () => {
     for (const d of days) expect(d.dayId, d.file).toBe(`w${d.week}-d${d.weekday}`)
   })
 
-  it('builds every day prompt', () => {
+  it('builds every step prompt, with the week rubric', () => {
     for (const d of days) {
-      if (d.prompt) expect(() => buildPrompt(d.prompt as DayPrompt, templates), d.file).not.toThrow()
+      const week = weeks.find(w => w.number === d.week)
+      const shared = { rubric: rubricText(week?.artifact?.rubric) }
+      for (const step of d.steps ?? []) {
+        if (step.prompt) expect(() => buildPrompt(step.prompt as DayPrompt, templates, shared), `${d.file} ${step.id}`).not.toThrow()
+      }
     }
   })
 
-  it('has unique quiz question ids', () => {
-    const ids = weekDirs.flatMap(w => (frontmatter(join(dir, 'weeks', w, 'index.md')).quiz ?? []).map((q: { id: string }) => q.id))
+  it('has step ids that are unique and start with their day id', () => {
+    const ids = days.flatMap(d => (d.steps ?? []).map((s: { id: string }) => s.id))
     expect(new Set(ids).size).toBe(ids.length)
+    for (const d of days) {
+      expect(d.steps?.length, d.file).toBeGreaterThan(0)
+      for (const step of d.steps) expect(step.id.startsWith(`${d.dayId}-`), `${d.file} ${step.id}`).toBe(true)
+    }
+  })
+
+  it('has unique ids for recall cards and rubric criteria', () => {
+    const cards = weeks.flatMap(w => [
+      ...(w.terms ?? []).map((t: { id: string }) => t.id),
+      ...(w.coreQuestions ?? []).map((q: { id: string }) => q.id),
+      ...(w.quiz ?? []).map((q: { id: string }) => q.id),
+    ])
+    const criteria = weeks.flatMap(w => (w.artifact?.rubric ?? []).map((r: { id: string }) => r.id))
+    expect(new Set(cards).size).toBe(cards.length)
+    expect(new Set(criteria).size).toBe(criteria.length)
+  })
+
+  it('points step sections at headings in the day body', () => {
+    for (const d of days) {
+      const body = readFileSync(join(dir, d.file), 'utf8')
+      for (const step of d.steps ?? []) {
+        if (step.section) expect(body, `${d.file} ${step.id}`).toContain(`## ${step.section}`)
+      }
+    }
   })
 })

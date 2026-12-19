@@ -1,0 +1,2 @@
+# /etc/sudoers.d/tsubomi (check with visudo -cf): the deploy script may restart only its own service
+{{USER}} ALL=(root) NOPASSWD: /usr/bin/systemctl restart tsubomi

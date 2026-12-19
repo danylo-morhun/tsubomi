@@ -1,0 +1,150 @@
+#!/bin/bash
+# Self-hosted deploy. Installed as /usr/local/bin/tsubomi-deploy, run as {{USER}}.
+# Each commit builds into its own release dir; going live is a symlink switch and a
+# service restart, so a failed build never touches the live release.
+#
+#   tsubomi-deploy prepare <sha>   fetch, install, build into releases/<sha>-<content sha> (idempotent)
+#   tsubomi-deploy migrate <sha>   install, prisma migrate deploy, then build
+#   tsubomi-deploy deploy <sha>    prepare, refuse if migrations are pending, switch, restart;
+#                                  switches back if /api/health does not answer ok
+#   tsubomi-deploy rollback        switch back to the previous release
+#   tsubomi-deploy revision        print the live commit
+#   tsubomi-deploy seed            create or update the two accounts (asks for them, interactive only)
+set -euo pipefail
+
+BASE="{{APP_DIR}}"
+REPO=$BASE/repo
+RELEASES=$BASE/releases
+ENV_FILE=$BASE/shared/.env
+PORT="{{PORT}}"
+KEEP=3
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=1 NUXT_TELEMETRY_DISABLED=1
+# The build runs in a systemd --user scope (needs linger for this user)
+XDG_RUNTIME_DIR=/run/user/$(id -u)
+export XDG_RUNTIME_DIR
+
+log() { echo "[tsubomi-deploy] $*" >&2; }
+valid_sha() { [[ "$1" =~ ^[0-9a-f]{7,40}$ ]] || { echo "bad sha: $1" >&2; exit 2; }; }
+with_env() { set -a; . "$ENV_FILE"; set +a; }
+
+full_sha() {
+  git -C "$REPO" fetch -q origin
+  git -C "$REPO" rev-parse --verify "$1^{commit}"
+}
+
+# Head of the content repository: content is read at build time, so it is part of the release name.
+# The token goes in through git's env config, never on a command line.
+content_rev() {
+  ( with_env
+    auth=$(printf 'x-access-token:%s' "$CONTENT_REPO_TOKEN" | base64 -w0)
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $auth" \
+      git ls-remote "$CONTENT_REPO_URL" "refs/heads/${CONTENT_REPO_BRANCH:-main}" | cut -c1-12 )
+}
+
+# releases/<app sha>-<content sha>
+release_dir() {
+  local sha rev; sha=$(full_sha "$1"); rev=$(content_rev)
+  [ -n "$rev" ] || { log "cannot read the content repository"; exit 1; }
+  echo "$RELEASES/$sha-$rev"
+}
+
+# The other production app on this box comes first: never build while its deploy runs.
+other_deploy_running() { pgrep -f '^/bin/bash {{OTHER_DEPLOY}} (prepare|migrate|deploy)' >/dev/null; }
+
+# Checkout + dependencies + Prisma client, no build (idempotent)
+install_release() {
+  local dir=$1 sha; sha=$(basename "$dir"); sha=${sha%%-*}
+  [ -f "$dir/.installed" ] && return
+  rm -rf "$dir"; git -C "$REPO" worktree prune
+  git -C "$REPO" worktree add -q --detach "$dir" "$sha"
+  log "install"; ( cd "$dir"; with_env; pnpm install --frozen-lockfile --prod=false >/dev/null )
+  touch "$dir/.installed"
+}
+
+# Capped at 2G and low CPU/IO priority, so the build never starves the other app.
+prepare() {
+  local dir=$1
+  if [ -f "$dir/.prepared" ]; then log "release $(basename "$dir") already built"; return; fi
+  if other_deploy_running; then log "the other app is deploying, try again later"; exit 4; fi
+  install_release "$dir"
+  log "build $(basename "$dir")"
+  ( cd "$dir"; with_env; NODE_OPTIONS=--max-old-space-size=1536 \
+    systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 \
+    nice -n 15 ionice -c3 pnpm build ) > "$dir/build.log" 2>&1 || { tail -40 "$dir/build.log" >&2; exit 1; }
+  touch "$dir/.prepared"
+}
+
+# Migrations stay additive: the live release keeps running on the new schema until the switch.
+migrate() {
+  local dir=$1
+  install_release "$dir"
+  ( cd "$dir"; with_env; pnpm exec prisma migrate deploy )
+  prepare "$dir"
+}
+
+pending_migrations() {
+  local dir=$1; ( cd "$dir"; with_env; ! pnpm exec prisma migrate status >/dev/null 2>&1 )
+}
+
+healthy() {
+  for _ in $(seq 1 30); do
+    curl -fs "http://127.0.0.1:$PORT/api/health" | grep -q '"ok":true' && return 0
+    sleep 1
+  done
+  return 1
+}
+
+switch_to() {
+  local dir=$1
+  local prev=""; [ -L "$BASE/current" ] && prev=$(readlink -f "$BASE/current")
+  ln -sfn "$dir" "$BASE/current.new" && mv -T "$BASE/current.new" "$BASE/current"
+  if [ -n "$prev" ] && [ "$prev" != "$dir" ]; then ln -sfn "$prev" "$BASE/previous"; fi
+  sudo /usr/bin/systemctl restart tsubomi
+  healthy || return 1
+  log "live: $(basename "$dir")"
+}
+
+rollback() {
+  local prev=""; [ -L "$BASE/previous" ] && prev=$(readlink -f "$BASE/previous")
+  [ -n "$prev" ] && [ -d "$prev" ] || { log "no previous release"; exit 1; }
+  switch_to "$prev" || { log "previous release not healthy either"; exit 1; }
+}
+
+prune() {
+  local live prev=""; live=$(readlink -f "$BASE/current"); [ -L "$BASE/previous" ] && prev=$(readlink -f "$BASE/previous")
+  ls -1dt "$RELEASES"/*/ 2>/dev/null | sed 's#/$##' | tail -n +$((KEEP + 1)) | while read -r d; do
+    [ "$d" = "$live" ] || [ "$d" = "$prev" ] || { git -C "$REPO" worktree remove --force "$d" 2>/dev/null || rm -rf "$d"; }
+  done
+  git -C "$REPO" worktree prune
+}
+
+# Reads the accounts from the terminal, so emails and passwords never land in a file or in history.
+seed() {
+  [ -t 0 ] || { log "seed is interactive only"; exit 2; }
+  local role var
+  for role in STUDENT MENTOR; do
+    for var in EMAIL NAME; do read -rp "$role $var: " "SEED_${role}_${var}"; export "SEED_${role}_${var}"; done
+    read -rsp "$role PASSWORD (10+ chars): " "SEED_${role}_PASSWORD"; echo; export "SEED_${role}_PASSWORD"
+  done
+  ( cd "$BASE/current"; with_env; pnpm db:seed )
+}
+
+cmd=${1:-}; arg=${2:-}
+case "$cmd" in
+  prepare) valid_sha "$arg"; dir=$(release_dir "$arg"); prepare "$dir" ;;
+  migrate) valid_sha "$arg"; dir=$(release_dir "$arg"); migrate "$dir" ;;
+  deploy)
+    valid_sha "$arg"; dir=$(release_dir "$arg")
+    install_release "$dir"
+    if pending_migrations "$dir"; then log "migrations pending, run 'migrate $arg' first"; exit 3; fi
+    prepare "$dir"
+    if ! switch_to "$dir"; then
+      log "new release not healthy, switching back"; rollback; exit 1
+    fi
+    prune ;;
+  rollback) rollback ;;
+  # The live app commit (the release name without the content part)
+  revision) [ -L "$BASE/current" ] || exit 1; live=$(basename "$(readlink -f "$BASE/current")"); echo "${live%%-*}" ;;
+  seed) seed ;;
+  *) echo "usage: tsubomi-deploy prepare|migrate|deploy <sha> | rollback | revision | seed" >&2; exit 2 ;;
+esac

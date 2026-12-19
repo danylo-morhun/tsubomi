@@ -1,0 +1,12 @@
+#!/bin/bash
+# Nightly custom-format dump of the app database; keeps 14 days on the box.
+# The marker is read by /api/health (NUXT_BACKUP_MARKER) to report freshness.
+set -euo pipefail
+dir="{{BACKUP_DIR}}"
+f="$dir/tsubomi-$(date +%F).dump"
+sudo -u postgres pg_dump -Fc --no-owner --no-acl tsubomi > "$f.tmp"
+pg_restore -l "$f.tmp" >/dev/null   # sanity: archive readable
+mv "$f.tmp" "$f"; chmod 600 "$f"
+touch "$dir/.backup-ok"
+find "$dir" -name "tsubomi-*.dump" -mtime +14 -delete
+echo "backup ok: $f $(stat -c %s "$f") bytes"

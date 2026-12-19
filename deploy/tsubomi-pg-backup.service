@@ -1,0 +1,10 @@
+# /etc/systemd/system/tsubomi-pg-backup.service
+[Unit]
+Description=Tsubomi Postgres backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tsubomi-pg-backup
+Nice=10
+IOSchedulingClass=idle

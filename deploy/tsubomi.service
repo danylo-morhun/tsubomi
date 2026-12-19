@@ -1,0 +1,34 @@
+# /etc/systemd/system/tsubomi.service
+# Shares the box with another production app: own user, half its CPU weight, hard memory cap.
+[Unit]
+Description=Tsubomi Nuxt app
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{USER}}
+WorkingDirectory={{APP_DIR}}/current
+EnvironmentFile={{APP_DIR}}/shared/.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT={{PORT}}
+Environment=NUXT_BACKUP_MARKER={{BACKUP_DIR}}/.backup-ok
+ExecStart=/usr/bin/node {{APP_DIR}}/current/.output/server/index.mjs
+Restart=always
+RestartSec=3
+CPUWeight=50
+CPUQuota=100%
+MemoryHigh=448M
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths={{APP_DIR}}
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

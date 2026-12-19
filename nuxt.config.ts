@@ -40,6 +40,8 @@ export default defineNuxtConfig({
     },
   },
 
+  // The old progress tab became the portfolio.
+  routeRules: { '/progress': { redirect: '/portfolio' } },
   compatibilityDate: '2026-12-01',
 
   vite: {

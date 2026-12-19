@@ -6,13 +6,13 @@ const STUDENT_TABS: NavTab[] = [
   { to: '/', label: 'Сьогодні', icon: 'today' },
   { to: '/weeks', label: 'Тижні', icon: 'weeks' },
   { to: '/glossary', label: 'Словник', icon: 'words' },
-  { to: '/progress', label: 'Прогрес', icon: 'progress' },
+  { to: '/portfolio', label: 'Портфоліо', icon: 'portfolio' },
 ]
 
 const MENTOR_TABS: NavTab[] = [
   { to: '/mentor', label: 'Огляд', icon: 'person' },
   { to: '/weeks', label: 'Тижні', icon: 'weeks' },
-  { to: '/progress', label: 'Прогрес', icon: 'progress' },
+  { to: '/portfolio', label: 'Портфоліо', icon: 'portfolio' },
 ]
 
 /** Navigation items for the signed-in role, shared by the tab bar and the sidebar. */

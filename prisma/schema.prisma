@@ -18,6 +18,28 @@ enum ReviewStatus {
   ACCEPTED
 }
 
+enum SubmissionStage {
+  DRAFT
+  FINAL
+}
+
+enum RecallResult {
+  KNEW
+  PARTLY
+  NO
+}
+
+enum CheckBy {
+  SELF
+  AI
+  MENTOR
+}
+
+enum MeetingDecision {
+  NEXT
+  REPEAT_PART
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -30,6 +52,10 @@ model User {
   submissions Submission[]
   glossary    GlossaryEntry[]
   quizAnswers QuizAnswer[]
+  steps       StepProgress[]
+  recall      RecallReview[]
+  tickets     ExitTicket[]
+  meetings    MentorSession[]
 }
 
 model DayProgress {
@@ -43,17 +69,22 @@ model DayProgress {
 }
 
 model Submission {
-  id            String       @id @default(cuid())
+  id            String          @id @default(cuid())
   userId        String
   dayId         String
   url           String
   comment       String?
-  status        ReviewStatus @default(SUBMITTED)
+  status        ReviewStatus    @default(SUBMITTED)
   mentorComment String?
-  createdAt     DateTime     @default(now())
+  createdAt     DateTime        @default(now())
   reviewedAt    DateTime?
+  stage         SubmissionStage @default(DRAFT)
+  previousId    String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  previous Submission?   @relation("SubmissionVersions", fields: [previousId], references: [id], onDelete: SetNull)
+  next     Submission[]  @relation("SubmissionVersions")
+  checks   RubricCheck[]
 
   @@index([userId, dayId])
   @@index([status])
@@ -88,4 +119,73 @@ model QuizAnswer {
 
   @@unique([userId, questionId])
   @@index([userId, week])
+}
+
+// A step of a day the student marked "Готово, далі". Step ids come from the content.
+model StepProgress {
+  userId String
+  stepId String
+  doneAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, stepId])
+}
+
+// One answer to a warm-up card. The schedule is derived from this history.
+model RecallReview {
+  id         String       @id @default(cuid())
+  userId     String
+  cardId     String
+  result     RecallResult
+  reviewedAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cardId])
+}
+
+// The written result of a day: exit ticket, "що змінила", 5 sentences and questions, reflection.
+model ExitTicket {
+  userId    String
+  dayId     String
+  summary   String
+  unclear   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, dayId])
+}
+
+// One criterion of the week rubric, ticked by the student, by the AI (as she reports it) or by the mentor.
+model RubricCheck {
+  submissionId String
+  criterionId  String
+  by           CheckBy
+  met          Boolean
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@id([submissionId, criterionId, by])
+}
+
+// The weekly meeting with the mentor, recorded by the mentor. userId is the student.
+model MentorSession {
+  id              String          @id @default(cuid())
+  userId          String
+  week            Int
+  explainTerms    Boolean         @default(false)
+  explainExample  Boolean         @default(false)
+  explainFollowUp Boolean         @default(false)
+  note            String?
+  decision        MeetingDecision
+  repeatCriteria  String[]        @default([])
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, week])
 }

@@ -47,6 +47,8 @@ model User {
   name         String
   role         Role
   createdAt    DateTime @default(now())
+  // When the student finished the intro after her first sign-in; null shows it again.
+  onboardedAt  DateTime?
 
   progress    DayProgress[]
   submissions Submission[]

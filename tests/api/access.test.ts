@@ -7,7 +7,7 @@ describe('access by role', () => {
     const health = await anon.get('/api/health')
     expect(health.status).toBe(200)
     expect(health.body).toMatchObject({ ok: true, backup: { fresh: true } })
-    for (const path of ['/api/progress', '/api/submissions', '/api/glossary', '/api/quiz/1', '/api/mentor/overview']) {
+    for (const path of ['/api/progress', '/api/cycle', '/api/submissions', '/api/glossary', '/api/quiz/1', '/api/mentor/overview']) {
       expect((await anon.get(path)).status, path).toBe(401)
     }
   })
@@ -26,7 +26,8 @@ describe('access by role', () => {
 
   it('the mentor never writes the student\'s learning data', async () => {
     const mentor = await signIn('mentor')
-    expect((await mentor.post('/api/progress', { dayId: 'w1-d1', done: true })).status).toBe(403)
+    expect((await mentor.post('/api/steps', { stepId: 'w1-d1-s1', done: true })).status).toBe(403)
+    expect((await mentor.put('/api/tickets/w1-d1', { summary: 'x' })).status).toBe(403)
     expect((await mentor.post('/api/submissions', { dayId: 'w1-d2', url: 'https://docs.google.com/x' })).status).toBe(403)
     expect((await mentor.post('/api/glossary', { term: 'MVP' })).status).toBe(403)
     expect((await mentor.post('/api/glossary/week', { week: 1 })).status).toBe(403)

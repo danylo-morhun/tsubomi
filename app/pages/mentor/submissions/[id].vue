@@ -1,39 +1,42 @@
 <script setup lang="ts">
-import type { ReviewStatus } from '#shared/utils/submission'
-
-// Mentor reviews one hand-in: open the work, set the status, leave a comment.
+// Mentor reads one hand-in: the document, the criteria as she and the AI marked them,
+// what she changed after the AI review, and leaves one feedback line.
 const route = useRoute()
-const { ready, days } = useCourse()
+const { ready, days, weeks } = useCourse()
+const cycle = useCycle()
 const { submissions, ready: submissionsReady } = useSubmissions()
-await Promise.all([ready, submissionsReady])
+await Promise.all([ready, cycle.ready, submissionsReady])
 
 const item = computed(() => submissions.value.find(s => s.id === route.params.id))
 if (!item.value) throw createError({ statusCode: 404, message: 'Роботу не знайдено' })
 
 const day = computed(() => days.value.find(d => d.dayId === item.value?.dayId))
+const rubric = computed(() => weeks.value.find(w => w.number === day.value?.week)?.artifact?.rubric ?? [])
+const marks = computed(() => marksByCriterion(item.value?.checks ?? []))
+const changed = computed(() => {
+  const reviewDay = days.value.find(d => d.week === day.value?.week && d.kind === 'review')
+  return reviewDay ? cycle.tickets.value.get(reviewDay.dayId)?.summary : undefined
+})
 const history = computed(() => submissions.value.filter(s => s.dayId === item.value?.dayId && s.id !== item.value?.id))
+const isFinal = computed(() => item.value?.stage === 'FINAL')
 
-const status = ref<ReviewStatus>(item.value.status === 'SUBMITTED' ? 'ACCEPTED' : item.value.status)
 const comment = ref(item.value.mentorComment ?? '')
 const pending = ref(false)
 const note = ref('')
-
-const OPTIONS: ReviewStatus[] = ['ACCEPTED', 'NEEDS_CHANGES', 'SUBMITTED']
 
 async function save() {
   if (!item.value) return
   pending.value = true
   note.value = ''
   try {
-    const updated = await $fetch(`/api/submissions/${item.value.id}`, {
-      method: 'PATCH',
-      body: { status: status.value, mentorComment: comment.value },
-    })
+    // A line on the final version closes the week's document; a draft keeps waiting for the meeting.
+    const body = isFinal.value ? { mentorComment: comment.value, status: 'ACCEPTED' } : { mentorComment: comment.value }
+    const updated = await $fetch(`/api/submissions/${item.value.id}`, { method: 'PATCH', body })
     submissions.value = submissions.value.map(s => s.id === updated.id ? { ...s, ...updated } as typeof s : s)
-    note.value = 'Збережено. Відгук з’явився на сторінці дня.'
+    note.value = 'Надіслано. Вона побачить відгук на сторінці заняття.'
   }
   catch {
-    note.value = 'Не вдалося зберегти. Спробуй ще раз.'
+    note.value = 'Не вдалося надіслати. Спробуй ще раз.'
   }
   finally {
     pending.value = false
@@ -44,23 +47,24 @@ function dateOf(value: string) {
   return new Date(value).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })
 }
 
-useHead({ title: () => `Рев’ю · ${day.value?.title ?? 'робота'} · Tsubomi` })
+const title = computed(() => `${isFinal.value ? 'Фінальна версія' : 'Чернетка'} · тиждень ${day.value?.week ?? ''}`)
+useHead({ title: () => `${title.value} · Tsubomi` })
 </script>
 
 <template>
   <div v-if="item">
     <PageHeader
-      :title="day?.title ?? 'Робота'"
+      :title="title"
       :back="{ to: '/mentor', label: 'Назад до огляду' }"
-      :chip="day ? `Тиждень ${day.week} · ${weekdayName(day.weekday)}` : undefined"
+      :chip="day ? `Тиждень ${day.week} · заняття ${day.weekday}` : undefined"
       title-in-content
     />
     <LobeField bleed>
       <h1
         data-large-title
-        class="disp mb-3 text-display"
+        class="disp mb-3 text-headline text-balance"
       >
-        {{ day?.title ?? 'Робота' }}
+        {{ title }}
       </h1>
       <p class="text-ink-2">
         Здано {{ dateOf(item.createdAt) }}
@@ -85,37 +89,57 @@ useHead({ title: () => `Рев’ю · ${day.value?.title ?? 'робота'} · 
     </LobeField>
 
     <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
+      <section
+        v-if="rubric.length"
+        aria-labelledby="criteria-title"
+      >
+        <h2
+          id="criteria-title"
+          class="disp mb-1.5 text-title"
+        >
+          Критерії
+        </h2>
+        <ul>
+          <li
+            v-for="criterion in rubric"
+            :key="criterion.id"
+            class="border-rule [&+&]:border-t"
+          >
+            <CriterionMarks
+              :text="criterion.text"
+              :self="marks.get(criterion.id)?.self"
+              :ai="marks.get(criterion.id)?.ai"
+              :mentor="marks.get(criterion.id)?.mentor"
+            />
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="changed"
+        aria-labelledby="changed-title"
+      >
+        <h2
+          id="changed-title"
+          class="disp mb-1.5 text-title"
+        >
+          Що змінила після ШІ
+        </h2>
+        <p class="whitespace-pre-line">
+          {{ changed }}
+        </p>
+      </section>
+
       <form
-        class="grid gap-5"
+        class="grid gap-4"
         @submit.prevent="save"
       >
-        <fieldset>
-          <legend class="disp mb-3 text-title">
-            Статус
-          </legend>
-          <div class="flex flex-wrap gap-2">
-            <label
-              v-for="option in OPTIONS"
-              :key="option"
-              class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 font-semibold transition-colors has-[:checked]:bg-ink has-[:checked]:text-on-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink not-has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-rule)] not-has-[:checked]:hover:bg-lobe-2"
-            >
-              <input
-                v-model="status"
-                type="radio"
-                name="status"
-                :value="option"
-                class="sr-only"
-              >
-              {{ STATUS_LABELS[option] }}
-            </label>
-          </div>
-        </fieldset>
         <TextArea
           v-model="comment"
-          label="Відгук"
+          label="Рядок відгуку"
           name="mentorComment"
           maxlength="2000"
-          placeholder="Що вдалося, що доробити"
+          placeholder="Одне головне: що вдалося або що доробити"
         />
         <p
           v-if="note"
@@ -129,7 +153,7 @@ useHead({ title: () => `Рев’ю · ${day.value?.title ?? 'робота'} · 
           icon="check"
           :disabled="pending"
         >
-          {{ pending ? 'Зберігаю…' : 'Зберегти рев’ю' }}
+          {{ pending ? 'Надсилаю…' : 'Надіслати' }}
         </CapsuleButton>
       </form>
 
@@ -141,15 +165,14 @@ useHead({ title: () => `Рев’ю · ${day.value?.title ?? 'робота'} · 
           <li
             v-for="old in history"
             :key="old.id"
-            class="flex min-h-14 items-center justify-between gap-3 border-rule py-2 [&+&]:border-t"
+            class="flex min-h-14 items-center border-rule py-2 [&+&]:border-t"
           >
             <a
               :href="old.url"
               target="_blank"
               rel="noopener noreferrer"
               class="link-action"
-            >{{ dateOf(old.createdAt) }} · {{ linkHost(old.url) }}</a>
-            <ReviewBadge :status="old.status" />
+            >{{ old.stage === 'FINAL' ? 'Фінальна' : 'Чернетка' }} · {{ dateOf(old.createdAt) }} · {{ linkHost(old.url) }}</a>
           </li>
         </ul>
       </section>

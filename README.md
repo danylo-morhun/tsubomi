@@ -53,8 +53,12 @@ the app runs on port 3000. `.env.example` lists every variable and what it is fo
 | :--------------- | :----------------------------------- |
 | `pnpm lint`      | ESLint                               |
 | `pnpm typecheck` | type check                           |
-| `pnpm test`      | Vitest                               |
+| `pnpm test`      | Vitest unit tests                    |
 | `pnpm build`     | production build                     |
+| `pnpm test:api`  | API tests against the build          |
+| `pnpm test:e2e`  | Playwright flows, iPhone and desktop |
+
+`test:api` and `test:e2e` run the production build against a throwaway database: run `pnpm build` first and set `TEST_DATABASE_URL` to a database whose name ends in `_test` (it is emptied on every run). `pnpm exec playwright install chromium webkit` once for e2e.
 
 ## license
 

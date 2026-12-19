@@ -7,11 +7,7 @@ const cycle = useCycle()
 const work = useSubmissions()
 await Promise.all([ready, cycle.ready, work.ready])
 
-const started = computed(() => new Set(days.value
-  .filter(day => day.steps.some(step => cycle.doneSteps.value.has(step.id)) || cycle.tickets.value.has(day.dayId))
-  .map(day => day.dayId)))
-const meetingWeeks = computed(() => new Set(cycle.meetings.value.keys()))
-const today = computed(() => pickCycleDay(days.value, done.value, meetingWeeks.value, started.value))
+const today = cycle.today
 const fixes = computed(() => {
   const weekOf = new Map(days.value.map(day => [day.dayId, day.week]))
   const finals = work.submissions.value

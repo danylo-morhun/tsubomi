@@ -13,6 +13,13 @@ export function useCycle() {
   const meetings = computed(() => new Map(data.value.meetings.map(meeting => [meeting.week, meeting])))
   const recall = computed(() => data.value.recall)
 
+  /** The day to do now, in course order: a started or later day lets a meeting wait. */
+  const { days, done } = useCourse()
+  const started = computed(() => new Set(days.value
+    .filter(day => day.steps.some(step => doneSteps.value.has(step.id)) || tickets.value.has(day.dayId))
+    .map(day => day.dayId)))
+  const today = computed(() => pickCycleDay(days.value, done.value, new Set(meetings.value.keys()), started.value))
+
   /** Optimistic: the step flips at once and rolls back if the server refuses. */
   async function markStep(stepId: string, done = true) {
     const before = data.value.stepIds
@@ -37,5 +44,5 @@ export function useCycle() {
     return saved
   }
 
-  return { ready: query.then(() => undefined), doneSteps, tickets, meetings, recall, markStep, answerCard, saveTicket, refresh: query.refresh }
+  return { ready: query.then(() => undefined), doneSteps, tickets, meetings, recall, today, markStep, answerCard, saveTicket, refresh: query.refresh }
 }

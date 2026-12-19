@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { buildPrompt, rubricText, type DayPrompt, type PromptTemplate } from '../shared/utils/prompt'
 
-const dir = resolve(process.env.CONTENT_DIR ?? '../tsubomi-content')
+const dir = resolve(process.env.CONTENT_DIR ?? '../tsubomi-content/content')
 const present = existsSync(join(dir, 'weeks'))
 
 function frontmatter(file: string) {

@@ -3,12 +3,13 @@ import { existsSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineCollection, defineContentConfig, z } from '@nuxt/content'
 
-// Course content lives in a separate private repository.
-// Local: CONTENT_DIR, or a sibling `tsubomi-content` checkout.
+// Course content lives in a separate private repository, under its `content/` folder
+// (Nuxt Studio commits to that path). Local: CONTENT_DIR (the folder itself), or a sibling
+// `tsubomi-content` checkout.
 // Build server: CONTENT_REPO_URL + CONTENT_REPO_TOKEN (read-only token), cloned here at build time.
 // It is read as a local folder, not a Nuxt Content `repository` source: Studio skips those.
 const localDir = process.env.CONTENT_DIR
-  || (existsSync(resolve('../tsubomi-content')) ? '../tsubomi-content' : cloneContent())
+  || (existsSync(resolve('../tsubomi-content/content')) ? '../tsubomi-content/content' : cloneContent())
 
 function cloneContent() {
   const url = process.env.CONTENT_REPO_URL
@@ -24,7 +25,7 @@ function cloneContent() {
     env: { ...process.env, ...auth, GIT_TERMINAL_PROMPT: '0' },
     stdio: ['ignore', 'ignore', 'inherit'],
   })
-  return dir
+  return resolve(dir, 'content')
 }
 
 function source(include: string, exclude?: string[]) {

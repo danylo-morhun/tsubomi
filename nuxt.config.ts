@@ -86,6 +86,8 @@ export default defineNuxtConfig({
       // Pages are rendered on the server behind a session, so only static assets are precached.
       navigateFallback: undefined,
       globPatterns: ['**/*.{js,css,woff2,png,svg,ico}'],
+      // The content editor bundle is for the mentor only and too big to precache.
+      globIgnores: ['_studio-app/**'],
       // The module adds a `_payload.json` pattern for prerendered routes; there are none here.
       globStrict: false,
     },

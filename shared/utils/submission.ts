@@ -4,12 +4,6 @@ export type ReviewStatus = 'SUBMITTED' | 'NEEDS_CHANGES' | 'ACCEPTED'
 
 export const REVIEW_STATUSES = ['SUBMITTED', 'NEEDS_CHANGES', 'ACCEPTED'] as const satisfies readonly ReviewStatus[]
 
-export const STATUS_LABELS: Record<ReviewStatus, string> = {
-  SUBMITTED: 'На перевірці',
-  NEEDS_CHANGES: 'Треба доробити',
-  ACCEPTED: 'Прийнято',
-}
-
 /** Work lives in outside tools (Docs, Sheets, Jira, Trello): a hand-in is a web link and a short note. */
 export const submissionSchema = z.object({
   dayId: z.string().trim().min(1).max(40),

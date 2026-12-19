@@ -5,8 +5,6 @@ export interface DayRef {
 }
 
 export const WEEKDAYS = ['понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця'] as const
-export const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт'] as const
-
 export function sortDays<T extends DayRef>(days: T[]): T[] {
   return [...days].sort((a, b) => a.week - b.week || a.weekday - b.weekday)
 }
@@ -39,13 +37,4 @@ export type WeekState = 'done' | 'current' | 'upcoming'
 export function weekState(progress: { done: number, total: number }, holdsToday: boolean): WeekState {
   if (progress.total && progress.done === progress.total) return 'done'
   return holdsToday ? 'current' : 'upcoming'
-}
-
-/** Whole percent, rounded down so 100% shows only when everything is done. */
-export function percent({ done, total }: { done: number, total: number }): number {
-  return total ? Math.floor((done / total) * 100) : 0
-}
-
-export function weekdayName(weekday: number): string {
-  return WEEKDAYS[weekday - 1] ?? ''
 }

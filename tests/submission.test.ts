@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { latestByDay, linkHost, reviewSchema, STATUS_LABELS, submissionSchema } from '../shared/utils/submission'
+import { latestByDay, linkHost, reviewSchema, submissionSchema } from '../shared/utils/submission'
 
 describe('hand-in', () => {
   it('takes a web link and an optional note', () => {
@@ -35,9 +35,5 @@ describe('review', () => {
     expect(reviewSchema.parse({ status: 'NEEDS_CHANGES', mentorComment: ' Додай ризики ' }))
       .toEqual({ status: 'NEEDS_CHANGES', mentorComment: 'Додай ризики' })
     expect(reviewSchema.safeParse({ status: 'DONE' }).success).toBe(false)
-  })
-
-  it('labels every status in Ukrainian', () => {
-    expect(Object.values(STATUS_LABELS)).toEqual(['На перевірці', 'Треба доробити', 'Прийнято'])
   })
 })

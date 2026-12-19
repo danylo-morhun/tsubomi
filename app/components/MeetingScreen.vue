@@ -96,6 +96,14 @@ const sheetOpen = ref(false)
 
     <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
       <slot />
+      <div v-if="!canMark">
+        <NuxtLink
+          :to="`/mentor/weeks/${props.day.week}`"
+          class="link-action"
+        >
+          <AppIcon name="next" />{{ meeting ? 'Змінити запис зустрічі' : 'Провести зустріч' }}
+        </NuxtLink>
+      </div>
       <div v-if="state === 'waiting' && canMark && nextWeekStart">
         <NuxtLink
           :to="`/weeks/${nextWeekStart.week}/1`"

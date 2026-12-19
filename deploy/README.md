@@ -53,3 +53,11 @@ and never writes them to a file.
 `VPS_SSH_KEY` (private key, its public half in `authorized_keys` with
 `command="/usr/local/bin/tsubomi-deploy-ssh",restrict`), `VPS_HOST` (`user@host`), `VPS_KNOWN_HOSTS`, `SITE_URL`.
 environments: `production`, `production-migrations` (required reviewer).
+
+## logs
+
+```
+journalctl -u tsubomi -f                      app
+journalctl -u tsubomi-pg-backup               backups
+{{APP_DIR}}/releases/<release>/build.log      build output of a release
+```

@@ -28,12 +28,6 @@ useHead({ title: () => `${day.value?.title ?? 'День'} · Tsubomi` })
         v-if="day.needsDocument"
         :day-id="day.dayId"
       />
-      <section v-if="day.fridayPrep">
-        <h2 class="disp mb-1.5 text-title">
-          До п’ятниці
-        </h2>
-        <p>{{ day.fridayPrep }}</p>
-      </section>
       <ContentRenderer
         v-if="hasBody"
         :value="day"

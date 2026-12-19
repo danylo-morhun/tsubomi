@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { DaysCollectionItem } from '@nuxt/content'
+import type { CourseDay } from '~/composables/useCourse'
 
 // Quiet rows under Today's lobe: week progress, what to prepare for Friday, the day page.
-const props = defineProps<{ day: DaysCollectionItem }>()
+const props = defineProps<{ day: CourseDay }>()
 const { marksOf } = useCourse()
 const marks = computed(() => marksOf(props.day.week))
 const dayLink = computed(() => `/weeks/${props.day.week}/${props.day.weekday}`)
@@ -18,12 +18,6 @@ const dayLink = computed(() => `/weeks/${props.day.week}/${props.day.weekday}`)
       v-if="props.day.needsDocument"
       :day-id="props.day.dayId"
     />
-    <section v-if="props.day.fridayPrep">
-      <h2 class="disp mb-1.5 text-title">
-        До п’ятниці
-      </h2>
-      <p>{{ props.day.fridayPrep }}</p>
-    </section>
     <div>
       <NuxtLink
         :to="dayLink"

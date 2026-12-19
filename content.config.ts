@@ -31,6 +31,19 @@ const promptRef = z.object({
   text: z.string().optional(),
 })
 
+const rubricItem = z.object({ id: z.string(), text: z.string() })
+
+const step = z.object({
+  id: z.string(),
+  title: z.string(),
+  minutes: z.number().int().positive(),
+  text: z.string(),
+  prompt: promptRef.optional(),
+  link: z.string().url().optional(),
+  // Heading of a body section (example, template) shown inside this step.
+  section: z.string().optional(),
+})
+
 export default defineContentConfig({
   collections: {
     weeks: defineCollection({
@@ -39,7 +52,15 @@ export default defineContentConfig({
       schema: z.object({
         number: z.number().int().min(1),
         goal: z.string(),
-        terms: z.array(z.object({ term: z.string(), definition: z.string() })),
+        artifact: z.object({
+          title: z.string(),
+          description: z.string(),
+          rubric: z.array(rubricItem),
+        }).optional(),
+        realTask: z.string().optional(),
+        explainCheck: z.object({ topic: z.string(), followUps: z.array(z.string()) }).optional(),
+        coreQuestions: z.array(z.object({ id: z.string(), question: z.string(), answer: z.string() })).optional(),
+        terms: z.array(z.object({ id: z.string(), term: z.string(), definition: z.string() })),
         sources: z.array(z.object({ title: z.string(), url: z.string().url(), section: z.string() })),
         quiz: z.array(z.object({
           id: z.string(),
@@ -58,12 +79,12 @@ export default defineContentConfig({
         dayId: z.string(),
         week: z.number().int().min(1),
         weekday: z.number().int().min(1).max(5),
+        kind: z.enum(['learn', 'draft', 'review', 'transfer', 'mentor']),
         summary: z.string(),
-        minutes: z.number().int().positive(),
-        needsDocument: z.boolean(),
+        handIn: z.enum(['none', 'draft', 'final']),
+        exitTicket: z.string().optional(),
         withMentor: z.boolean().optional(),
-        prompt: promptRef.optional(),
-        fridayPrep: z.string().optional(),
+        steps: z.array(step),
       }),
     }),
     prompts: defineCollection({

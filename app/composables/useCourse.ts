@@ -10,14 +10,19 @@ export function useCourse() {
   const progressQuery = useFetch('/api/progress', { key: 'progress', default: () => ({ doneDayIds: [] as string[] }) })
   const { data: rawDays } = daysQuery
   const { data: rawWeeks } = weeksQuery
-  const days = computed(() => rawDays.value.map(day => ({
-    ...day,
-    week: toInt(day.week),
-    weekday: toInt(day.weekday),
-    minutes: toInt(day.minutes),
-    needsDocument: toBool(day.needsDocument),
-    withMentor: toBool(day.withMentor),
-  })))
+  const days = computed(() => rawDays.value.map((day) => {
+    const steps = (day.steps ?? []).map(step => ({ ...step, minutes: toInt(step.minutes) }))
+    return {
+      ...day,
+      week: toInt(day.week),
+      weekday: toInt(day.weekday),
+      withMentor: toBool(day.withMentor),
+      steps,
+      minutes: dayMinutes(steps),
+      needsDocument: day.handIn !== 'none',
+      prompt: firstPrompt(steps),
+    }
+  }))
   const weeks = computed(() => rawWeeks.value.map(week => ({ ...week, number: toInt(week.number) })).sort((a, b) => a.number - b.number))
   const { data: prompts } = promptsQuery
   const { data: progress } = progressQuery
@@ -46,13 +51,14 @@ export function useCourse() {
   const overall = computed(() => courseProgress(ordered.value, done.value))
 
   /** A broken prompt in the content hides the copy button instead of breaking the screen. */
-  function promptFor(prompt: DayPrompt | undefined) {
+  function promptFor(prompt: DayPrompt | undefined, week?: number) {
     if (!prompt || !templates.value.length) return null
+    const shared = { rubric: rubricText(weeks.value.find(w => w.number === week)?.artifact?.rubric) }
     try {
       return {
         label: promptLabel(prompt, templates.value),
-        preview: taskPrompt(prompt, templates.value),
-        full: buildPrompt(prompt, templates.value),
+        preview: taskPrompt(prompt, templates.value, shared),
+        full: buildPrompt(prompt, templates.value, shared),
       }
     }
     catch (error) {
@@ -77,3 +83,6 @@ export function useCourse() {
 
   return { ready, days: ordered, weeks, done, today, canMark, daysOfWeek, progressOf, marksOf, overall, promptFor, setDone }
 }
+
+/** A day as screens see it: content fields coerced, plus length, hand-in flag and first prompt. */
+export type CourseDay = ReturnType<typeof useCourse>['days']['value'][number]

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { DaysCollectionItem } from '@nuxt/content'
+import type { CourseDay } from '~/composables/useCourse'
 
 // The day's task: the one lobe of Today and of the day page.
-const props = defineProps<{ day: DaysCollectionItem }>()
+const props = defineProps<{ day: CourseDay }>()
 const { done, canMark, progressOf, promptFor, setDone } = useCourse()
 
 const isDone = computed(() => done.value.has(props.day.dayId))
 const week = computed(() => progressOf(props.day.week))
 const openness = computed(() => (week.value.total ? week.value.done / week.value.total : 0))
-const prompt = computed(() => promptFor(props.day.prompt))
+const prompt = computed(() => promptFor(props.day.prompt, props.day.week))
 </script>
 
 <template>

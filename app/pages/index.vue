@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ wide: true })
 // Today: fixes the mentor asked for come first; otherwise the next day in course order, as steps.
 // Once picked, the day stays on screen while she works, so closing it shows the done state;
 // the next day comes from the link or a fresh visit.
@@ -67,6 +68,7 @@ useHead({ title: () => `${day.value?.title ?? 'Сьогодні'} · Tsubomi` })
     <LobeField
       v-else-if="weeks.length"
       bleed
+      content-class="lg:max-w-[40rem]"
     >
       <BudMark
         class="absolute -top-1 -right-1"

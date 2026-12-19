@@ -30,7 +30,10 @@ const sheetOpen = ref(false)
 
 <template>
   <div>
-    <LobeField bleed>
+    <LobeField
+      bleed
+      content-class="lg:max-w-[40rem]"
+    >
       <BudMark
         class="absolute -top-1 -right-1"
         :openness="openness"
@@ -94,7 +97,7 @@ const sheetOpen = ref(false)
       </template>
     </LobeField>
 
-    <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
+    <div class="px-5 pt-1 pb-4 lg:max-w-[46rem] [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
       <slot />
       <div v-if="!canMark">
         <NuxtLink

@@ -13,7 +13,10 @@ const sheetOpen = ref(false)
 
 <template>
   <div>
-    <LobeField bleed>
+    <LobeField
+      bleed
+      content-class="lg:max-w-[40rem]"
+    >
       <p class="mb-2 text-label font-semibold">
         ~10 хв
       </p>

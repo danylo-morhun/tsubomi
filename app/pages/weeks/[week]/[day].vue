@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ wide: true })
 const route = useRoute()
 const { ready, days } = useCourse()
 const cycle = useCycle()

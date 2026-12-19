@@ -62,7 +62,10 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
 
 <template>
   <div>
-    <LobeField bleed>
+    <LobeField
+      bleed
+      content-class="lg:max-w-[40rem]"
+    >
       <BudMark
         class="absolute -top-1 -right-1"
         :openness="openness"
@@ -136,7 +139,7 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
           v-if="section"
           class="text-label font-semibold"
         >
-          {{ step.section }} — під цим блоком.
+          {{ step.section }} — <span class="lg:hidden">під цим блоком</span><span class="max-lg:hidden">праворуч</span>.
         </p>
 
         <template v-if="canMark">
@@ -168,11 +171,22 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
       </div>
     </LobeField>
 
-    <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
-      <slot />
+    <!-- 390px: one column, the step's example or template right under the lobe.
+         Desktop: the example or template sits beside the steps, so it is in view while she works. -->
+    <div
+      class="flex flex-col px-5 pt-1 pb-4 [&>*]:py-[18px]"
+      :class="section ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12' : 'lg:max-w-[46rem]'"
+    >
+      <div
+        v-if="$slots.default"
+        class="lg:col-start-1"
+      >
+        <slot />
+      </div>
       <section
         v-if="section"
         :aria-label="step.section"
+        class="border-rule max-lg:border-t lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pt-0"
       >
         <h2 class="disp mb-1.5 text-title">
           {{ step.section }}
@@ -190,68 +204,70 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
           <AppIcon name="next" />Готово, далі
         </button>
       </section>
-      <section
-        v-if="work?.mentorComment"
-        aria-labelledby="mentor-line"
-      >
-        <h2
-          id="mentor-line"
-          class="disp mb-1.5 text-title"
+      <div class="py-0! lg:col-start-1 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t max-lg:[&>*:first-child]:border-t">
+        <section
+          v-if="work?.mentorComment"
+          aria-labelledby="mentor-line"
         >
-          Відгук ментора
-        </h2>
-        <p>{{ work.mentorComment }}</p>
-      </section>
-      <section aria-labelledby="steps-title">
-        <h2
-          id="steps-title"
-          class="disp mb-1.5 text-title"
-        >
-          Кроки заняття
-        </h2>
-        <ol>
-          <li
-            v-for="(item, i) in steps"
-            :key="item.id"
+          <h2
+            id="mentor-line"
+            class="disp mb-1.5 text-title"
           >
-            <button
-              type="button"
-              class="flex min-h-16 w-full cursor-pointer items-center gap-3.5 rounded-full py-2 pr-3 text-left hover:bg-lobe-2"
-              :aria-current="i === index ? 'step' : undefined"
-              @click="choose(item.id)"
+            Відгук ментора
+          </h2>
+          <p>{{ work.mentorComment }}</p>
+        </section>
+        <section aria-labelledby="steps-title">
+          <h2
+            id="steps-title"
+            class="disp mb-1.5 text-title"
+          >
+            Кроки заняття
+          </h2>
+          <ol>
+            <li
+              v-for="(item, i) in steps"
+              :key="item.id"
             >
-              <DayStatus
-                :state="stepState(item.id, i)"
-                :label="String(i + 1)"
-              />
-              <span class="leading-snug">
-                {{ item.title }}
-                <span class="block text-label text-ink-2">~{{ item.minutes }} хв</span>
-              </span>
-            </button>
-          </li>
-        </ol>
-      </section>
-      <section aria-label="Прогрес тижня">
-        <WeekTicks
-          :marks="marksOf(props.day.week)"
-          :caption="`${progress.done} з ${progress.total} занять`"
-        />
-      </section>
-      <section
-        v-if="week?.realTask"
-        aria-labelledby="real-task"
-      >
-        <h2
-          id="real-task"
-          class="disp mb-1.5 text-title"
+              <button
+                type="button"
+                class="flex min-h-16 w-full cursor-pointer items-center gap-3.5 rounded-full py-2 pr-3 text-left hover:bg-lobe-2"
+                :aria-current="i === index ? 'step' : undefined"
+                @click="choose(item.id)"
+              >
+                <DayStatus
+                  :state="stepState(item.id, i)"
+                  :label="String(i + 1)"
+                />
+                <span class="leading-snug">
+                  {{ item.title }}
+                  <span class="block text-label text-ink-2">~{{ item.minutes }} хв</span>
+                </span>
+              </button>
+            </li>
+          </ol>
+        </section>
+        <section aria-label="Прогрес тижня">
+          <WeekTicks
+            :marks="marksOf(props.day.week)"
+            :caption="`${progress.done} з ${progress.total} занять`"
+          />
+        </section>
+        <section
+          v-if="week?.realTask"
+          aria-labelledby="real-task"
         >
-          Справжня справа тижня
-        </h2>
-        <p class="text-ink-2">
-          {{ week.realTask }}
-        </p>
-      </section>
+          <h2
+            id="real-task"
+            class="disp mb-1.5 text-title"
+          >
+            Справжня справа тижня
+          </h2>
+          <p class="text-ink-2">
+            {{ week.realTask }}
+          </p>
+        </section>
+      </div>
     </div>
 
     <template v-if="canMark">

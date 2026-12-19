@@ -14,3 +14,33 @@ export function reviewQueue<T extends { status: string, createdAt: string | Date
     .filter(item => item.status === 'SUBMITTED')
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
 }
+
+export interface WorkRef {
+  id: string
+  stage: 'DRAFT' | 'FINAL'
+  status: string
+  mentorComment: string | null
+  createdAt: string | Date
+}
+
+export type MentorAction
+  = | { kind: 'meeting', week: number }
+    | { kind: 'draft', id: string }
+    | { kind: 'final', id: string }
+    | { kind: 'calm' }
+
+/**
+ * The one thing the mentor does now: a meeting the student is ready for (earliest week),
+ * then a draft without a feedback line, then a final version to check; oldest first.
+ * `latest` holds the newest hand-in per day.
+ */
+export function mentorNext(readyWeeks: number[], latest: Iterable<WorkRef>): MentorAction {
+  const week = [...readyWeeks].sort((a, b) => a - b)[0]
+  if (week !== undefined) return { kind: 'meeting', week }
+  const works = [...latest].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+  const draft = works.find(w => w.stage === 'DRAFT' && !w.mentorComment)
+  if (draft) return { kind: 'draft', id: draft.id }
+  const final = works.find(w => w.stage === 'FINAL' && w.status === 'SUBMITTED')
+  if (final) return { kind: 'final', id: final.id }
+  return { kind: 'calm' }
+}

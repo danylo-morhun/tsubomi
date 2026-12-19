@@ -15,10 +15,15 @@ export const submissionSchema = z.object({
   dayId: z.string().trim().min(1).max(40),
   url: z.string().trim().max(2000).pipe(z.url({ protocol: /^https?$/, error: 'Встав посилання, що починається з https://' })),
   comment: z.string().trim().max(1000).optional().transform(value => value || undefined),
+  /** DRAFT by default; FINAL for the version handed in after the mentor's feedback. */
+  stage: z.enum(['DRAFT', 'FINAL']).optional(),
+  /** The student's own view of the rubric at hand-in. */
+  checks: z.array(z.object({ criterionId: z.string().trim().min(1).max(60), met: z.boolean() })).max(20).optional(),
 })
 
+/** The mentor sends a feedback line, a status, or both. */
 export const reviewSchema = z.object({
-  status: z.enum(REVIEW_STATUSES),
+  status: z.enum(REVIEW_STATUSES).optional(),
   mentorComment: z.string().trim().max(2000).optional().transform(value => value || undefined),
 })
 

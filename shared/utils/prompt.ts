@@ -22,23 +22,32 @@ export function fillTemplate(text: string, vars: Record<string, string> = {}): s
   })
 }
 
-/** The task part of a day's prompt, without the context. */
-export function taskPrompt(prompt: DayPrompt, templates: PromptTemplate[]): string {
+/**
+ * The task part of a day's prompt, without the context.
+ * `shared` holds values the app supplies for every prompt, such as the week's {rubric};
+ * the step's own vars win over them.
+ */
+export function taskPrompt(prompt: DayPrompt, templates: PromptTemplate[], shared: Record<string, string> = {}): string {
   if (prompt.text) return prompt.text
   const template = templates.find(t => t.id === prompt.template)
   if (!template) throw new Error(`Unknown prompt template "${prompt.template}"`)
-  return fillTemplate(template.text, prompt.vars)
+  return fillTemplate(template.text, { ...shared, ...prompt.vars })
 }
 
 /** Context prompt and the day's task prompt as one text, ready to paste into a new chat. */
-export function buildPrompt(prompt: DayPrompt, templates: PromptTemplate[]): string {
+export function buildPrompt(prompt: DayPrompt, templates: PromptTemplate[], shared: Record<string, string> = {}): string {
   const context = templates.find(t => t.id === CONTEXT_PROMPT_ID)
   if (!context) throw new Error('Context prompt is missing')
-  return `${context.text.trim()}\n\n${taskPrompt(prompt, templates)}`
+  return `${context.text.trim()}\n\n${taskPrompt(prompt, templates, shared)}`
 }
 
 /** Label for the prompt well, e.g. «Поясни сама» + контекст. */
 export function promptLabel(prompt: DayPrompt, templates: PromptTemplate[]): string {
   const template = prompt.template ? templates.find(t => t.id === prompt.template) : undefined
   return template ? `Промпт «${template.title}» + контекст` : 'Промпт дня + контекст'
+}
+
+/** The week's rubric as a numbered list, for the {rubric} placeholder. */
+export function rubricText(rubric: { text: string }[] = []): string {
+  return rubric.map((item, index) => `${index + 1}. ${item.text}`).join('\n')
 }

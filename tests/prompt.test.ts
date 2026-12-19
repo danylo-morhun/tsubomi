@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPrompt, fillTemplate, promptLabel, taskPrompt, type PromptTemplate } from '../shared/utils/prompt'
+import { buildPrompt, fillTemplate, promptLabel, rubricText, taskPrompt, type PromptTemplate } from '../shared/utils/prompt'
 
 const templates: PromptTemplate[] = [
   { id: 'context', title: 'Контекст', text: 'Я вчуся.\n' },
@@ -35,5 +35,21 @@ describe('prompt building', () => {
   it('names the template in the label', () => {
     expect(promptLabel({ template: 'new-topic', vars: { topic: 'x' } }, templates)).toBe('Промпт «Нова тема» + контекст')
     expect(promptLabel({ text: 'x' }, templates)).toBe('Промпт дня + контекст')
+  })
+})
+
+describe('shared prompt values', () => {
+  const withRubric: PromptTemplate[] = [...templates, { id: 'review', title: 'Перевірка', text: 'Мій {document}. Критерії:\n{rubric}' }]
+
+  it('fills {rubric} from the week, the step vars win', () => {
+    const rubric = rubricText([{ text: 'Усі частини' }, { text: 'Порядок' }])
+    expect(taskPrompt({ template: 'review', vars: { document: 'документ' } }, withRubric, { rubric }))
+      .toBe('Мій документ. Критерії:\n1. Усі частини\n2. Порядок')
+    expect(taskPrompt({ template: 'review', vars: { document: 'д', rubric: 'свій' } }, withRubric, { rubric }))
+      .toBe('Мій д. Критерії:\nсвій')
+  })
+
+  it('makes an empty rubric from no items', () => {
+    expect(rubricText()).toBe('')
   })
 })

@@ -36,6 +36,8 @@ const rubricItem = z.object({ id: z.string(), text: z.string() })
 const step = z.object({
   id: z.string(),
   title: z.string(),
+  // warmup: the recall cards instead of a "done" button. rubric: the week's criteria in the step.
+  type: z.enum(['warmup', 'rubric']).optional(),
   minutes: z.number().int().positive(),
   text: z.string(),
   prompt: promptRef.optional(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDayComplete, pendingFixes, pickCycleDay, type CycleDay } from '../shared/utils/cycle'
+import { currentStepIndex, dayResult, isDayComplete, pendingFixes, pickCycleDay, type CycleDay } from '../shared/utils/cycle'
 
 const none = { ticket: false, handedIn: false, meeting: false }
 
@@ -55,5 +55,23 @@ describe('fixes after the meeting', () => {
 
   it('ignores meetings that said "next"', () => {
     expect(pendingFixes([{ ...meeting, decision: 'NEXT' }], [])).toEqual([])
+  })
+})
+
+describe('current step and day result', () => {
+  const steps = [{ id: 's1' }, { id: 's2' }, { id: 's3' }]
+
+  it('shows the chosen step, else the first open one, else the last', () => {
+    expect(currentStepIndex(steps, new Set(['s1']))).toBe(1)
+    expect(currentStepIndex(steps, new Set(['s1']), 's1')).toBe(0)
+    expect(currentStepIndex(steps, new Set(['s1', 's2', 's3']))).toBe(2)
+    expect(currentStepIndex(steps, new Set(), 'gone')).toBe(0)
+  })
+
+  it('names what the last step asks for', () => {
+    expect(dayResult({ kind: 'mentor', handIn: 'none' })).toBe('reflection')
+    expect(dayResult({ kind: 'draft', handIn: 'draft' })).toBe('handIn')
+    expect(dayResult({ kind: 'review', handIn: 'none' })).toBe('aiReview')
+    expect(dayResult({ kind: 'learn', handIn: 'none' })).toBe('ticket')
   })
 })

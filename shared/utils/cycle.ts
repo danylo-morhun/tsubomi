@@ -54,9 +54,27 @@ export interface FinalRef {
 }
 
 /** Fixes the mentor asked for and the student has not handed in as a final version yet; earliest week first. */
-export function pendingFixes(meetings: MeetingRef[], finals: FinalRef[]): MeetingRef[] {
+export function pendingFixes<T extends MeetingRef>(meetings: T[], finals: FinalRef[]): T[] {
   return meetings
     .filter(m => m.decision === 'REPEAT_PART')
     .filter(m => !finals.some(f => f.week === m.week && new Date(f.createdAt) > new Date(m.updatedAt)))
     .sort((a, b) => a.week - b.week)
+}
+
+/** The step to show: the chosen one if it exists, else the first step not done yet, else the last. */
+export function currentStepIndex(steps: { id: string }[], doneSteps: ReadonlySet<string>, chosen?: string): number {
+  const picked = chosen ? steps.findIndex(step => step.id === chosen) : -1
+  if (picked >= 0) return picked
+  const open = steps.findIndex(step => !doneSteps.has(step.id))
+  return open >= 0 ? open : Math.max(steps.length - 1, 0)
+}
+
+export type DayResult = 'ticket' | 'handIn' | 'aiReview' | 'reflection'
+
+/** What the last step of a day asks for: the hand-in, the AI review note, the reflection or an exit ticket. */
+export function dayResult(day: { kind: DayKind, handIn: HandIn }): DayResult {
+  if (day.kind === 'mentor') return 'reflection'
+  if (day.handIn !== 'none') return 'handIn'
+  if (day.kind === 'review') return 'aiReview'
+  return 'ticket'
 }

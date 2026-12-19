@@ -9,3 +9,16 @@ export function toInt(value: unknown): number {
 export function toBool(value: unknown): boolean {
   return value === true || value === 1 || value === '1' || value === 'true'
 }
+
+/** Arrays of content data may arrive as JSON text on the server. */
+export function toList<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[]
+  if (typeof value !== 'string') return []
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed as T[] : []
+  }
+  catch {
+    return []
+  }
+}

@@ -77,4 +77,16 @@ describe.skipIf(!present)('course content', () => {
       }
     }
   })
+
+  it('has an intro whose interactive slides carry what their picture needs', () => {
+    const intro = parse(readFileSync(join(dir, 'intro.yml'), 'utf8')) as { slides: { kind: string, items?: unknown[], front?: string, back?: string }[] }
+    expect(intro.slides.length).toBeGreaterThan(2)
+    expect(intro.slides.at(-1)?.kind).toBe('start')
+    for (const slide of intro.slides) {
+      if (slide.kind === 'week') expect(slide.items).toHaveLength(5)
+      if (slide.kind === 'steps' || slide.kind === 'criteria') expect(slide.items?.length).toBeGreaterThan(0)
+      if (slide.kind === 'ai') expect(slide.front).toBeTruthy()
+      if (slide.kind === 'card') expect(slide.front && slide.back).toBeTruthy()
+    }
+  })
 })

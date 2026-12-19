@@ -89,6 +89,22 @@ export default defineContentConfig({
         steps: z.array(step),
       }),
     }),
+    // The intro after the first sign-in: slides in order, `kind` picks the interactive picture.
+    intro: defineCollection({
+      type: 'data',
+      source: source('intro.yml'),
+      schema: z.object({
+        slides: z.array(z.object({
+          kind: z.enum(['hello', 'week', 'steps', 'ai', 'card', 'criteria', 'start']),
+          title: z.string(),
+          text: z.string(),
+          hint: z.string().optional(),
+          items: z.array(z.object({ label: z.string(), text: z.string().optional() })).optional(),
+          front: z.string().optional(),
+          back: z.string().optional(),
+        })),
+      }),
+    }),
     prompts: defineCollection({
       type: 'data',
       source: source('prompts/*.yml'),

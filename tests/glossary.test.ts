@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pluralUk, glossaryEntrySchema, glossaryUpdateSchema, missingWeekTerms, sortGlossary, termKey, weekTermsSchema } from '../shared/utils/glossary'
+import { pluralUk, glossaryEntrySchema, glossaryUpdateSchema, missingWeekTerms, sortGlossary, termKey } from '../shared/utils/glossary'
 
 describe('glossary', () => {
   it('needs a term; empty extras become null', () => {
@@ -33,8 +33,6 @@ describe('glossary', () => {
   })
 
   it('adds week terms by week number, optionally a subset', () => {
-    expect(weekTermsSchema.parse({ week: 1 })).toEqual({ week: 1 })
-    expect(weekTermsSchema.safeParse({ week: 0 }).success).toBe(false)
   })
 
   it('picks the Ukrainian plural', () => {

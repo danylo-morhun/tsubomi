@@ -12,10 +12,9 @@ export const glossaryEntrySchema = z.object({
 /** Fields left out stay as they are. */
 export const glossaryUpdateSchema = glossaryEntrySchema.partial()
 
-export const weekTermsSchema = z.object({
-  week: z.number().int().min(1).max(52),
-  /** Only these terms of the week; all of them when left out. */
-  terms: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+/** A new word needs her own explanation: copying a ready definition does not help her remember. */
+export const glossaryCreateSchema = glossaryEntrySchema.extend({
+  explanation: z.string().trim().min(1, 'Напиши пояснення своїми словами').max(1000),
 })
 
 export interface WeekTerm {

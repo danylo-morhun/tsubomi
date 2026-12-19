@@ -29,6 +29,7 @@
     "@prisma/client": "7.10.1",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.5",
+    "nuxt-studio": "1.8.2",
     "pg": "^8.23.1",
     "reka-ui": "2.12.0",
     "vaul-vue": "0.4.1",

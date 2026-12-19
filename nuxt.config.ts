@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 const ground = '#fdf8f8'
 
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/content', 'nuxt-auth-utils', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/eslint', '@nuxt/content', 'nuxt-auth-utils', '@vite-pwa/nuxt', 'nuxt-studio'],
   devtools: { enabled: true },
 
   app: {
@@ -91,6 +91,19 @@ export default defineNuxtConfig({
     },
     client: {
       installPrompt: false,
+    },
+  },
+
+  // Content editor for the mentor (/_studio). Sign-in goes through our own session
+  // (server/api/studio/enter.get.ts); commits use NUXT_STUDIO_GIT_GITHUB_TOKEN.
+  // The content repository is named by env only, so the public app code stays neutral.
+  studio: {
+    repository: {
+      provider: 'github',
+      owner: process.env.STUDIO_REPO_OWNER,
+      repo: process.env.STUDIO_REPO_NAME,
+      branch: process.env.CONTENT_REPO_BRANCH || 'main',
+      private: true,
     },
   },
 })

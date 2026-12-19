@@ -1,28 +1,34 @@
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineCollection, defineContentConfig, z } from '@nuxt/content'
 
 // Course content lives in a separate private repository.
 // Local: CONTENT_DIR, or a sibling `tsubomi-content` checkout.
-// Build server: CONTENT_REPO_URL + CONTENT_REPO_TOKEN (read-only token), cloned at build time.
+// Build server: CONTENT_REPO_URL + CONTENT_REPO_TOKEN (read-only token), cloned here at build time.
+// It is read as a local folder, not a Nuxt Content `repository` source: Studio skips those.
 const localDir = process.env.CONTENT_DIR
-  ?? (existsSync(resolve('../tsubomi-content')) ? '../tsubomi-content' : undefined)
+  || (existsSync(resolve('../tsubomi-content')) ? '../tsubomi-content' : cloneContent())
 
-function source(include: string, exclude?: string[]) {
-  if (localDir) return { cwd: resolve(localDir), include, exclude }
-
+function cloneContent() {
   const url = process.env.CONTENT_REPO_URL
   if (!url) throw new Error('Set CONTENT_DIR or CONTENT_REPO_URL (+ CONTENT_REPO_TOKEN) to load course content')
+  const dir = resolve('.data/content-repo')
   const token = process.env.CONTENT_REPO_TOKEN
-  return {
-    repository: {
-      url,
-      branch: process.env.CONTENT_REPO_BRANCH || 'main',
-      ...(token ? { auth: { username: 'x-access-token', token } } : {}),
-    },
-    include,
-    exclude,
-  }
+  // The token goes in through git's env config, never on a command line.
+  const auth = token
+    ? { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'http.extraHeader', GIT_CONFIG_VALUE_0: `Authorization: Basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}` }
+    : {}
+  rmSync(dir, { recursive: true, force: true })
+  execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', process.env.CONTENT_REPO_BRANCH || 'main', url, dir], {
+    env: { ...process.env, ...auth, GIT_TERMINAL_PROMPT: '0' },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
+  return dir
+}
+
+function source(include: string, exclude?: string[]) {
+  return { cwd: resolve(localDir), include, exclude }
 }
 
 const promptRef = z.object({

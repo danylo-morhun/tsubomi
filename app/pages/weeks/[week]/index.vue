@@ -7,6 +7,9 @@ await ready
 const week = computed(() => weeks.value.find(w => w.number === number.value))
 const days = computed(() => daysOfWeek(number.value))
 const progress = computed(() => progressOf(number.value))
+const quiz = computed(() => quizSummary(week.value?.quiz ?? []))
+const { byQuestion } = useQuiz(number)
+const answeredCount = computed(() => (week.value?.quiz ?? []).filter(item => byQuestion.value.has(item.id)).length)
 
 if (!week.value) {
   throw createError({ statusCode: 404, message: 'Тиждень не знайдено' })
@@ -134,5 +137,31 @@ function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
         </a>
       </section>
     </div>
+
+    <section
+      v-if="quiz.total"
+      class="mx-3 mt-1.5 mb-6 rounded-[30px] bg-lobe px-5 pt-[22px] pb-5"
+      aria-labelledby="self-check-title"
+    >
+      <h2
+        id="self-check-title"
+        class="disp mb-1 text-[1.3125rem]"
+      >
+        Самоперевірка
+      </h2>
+      <p class="mb-3.5">
+        {{ quiz.total }} питань: {{ quiz.choice }} тестові з розбором і {{ quiz.open }} відкриті.
+        {{ answeredCount ? `Відповіді: ${answeredCount} з ${quiz.total}.` : 'Найкраще — наприкінці тижня.' }}
+      </p>
+      <NuxtLink
+        :to="`/weeks/${week.number}/quiz`"
+        class="flex min-h-[60px] items-center justify-between rounded-full bg-ground pr-2 pl-[22px] text-button font-semibold transition-transform duration-400 ease-spring active:scale-[.97]"
+      >
+        {{ answeredCount === quiz.total ? 'Переглянути відповіді' : answeredCount ? 'Продовжити' : 'Пройти самоперевірку' }}
+        <span class="grid size-11 place-items-center rounded-full bg-ink text-on-ink">
+          <AppIcon name="quiz" />
+        </span>
+      </NuxtLink>
+    </section>
   </div>
 </template>

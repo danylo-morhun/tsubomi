@@ -8,6 +8,12 @@ const email = ref('')
 const password = ref('')
 const pending = ref(false)
 const error = ref('')
+// Until the page is interactive, text typed or autofilled would be wiped when it becomes interactive,
+// and a submit would be a native form post. Fields and button wait for it.
+const hydrated = ref(false)
+onMounted(() => {
+  hydrated.value = true
+})
 
 async function submit() {
   error.value = ''
@@ -56,6 +62,7 @@ async function submit() {
       </p>
 
       <form
+        method="post"
         novalidate
         @submit.prevent="submit"
       >
@@ -65,6 +72,7 @@ async function submit() {
             label="Email"
             type="email"
             name="email"
+            :disabled="!hydrated"
             autocomplete="username"
             inputmode="email"
             enterkeyhint="next"
@@ -79,6 +87,7 @@ async function submit() {
             label="Пароль"
             type="password"
             name="password"
+            :disabled="!hydrated"
             autocomplete="current-password"
             enterkeyhint="go"
             required
@@ -98,7 +107,7 @@ async function submit() {
           type="submit"
           icon="next"
           class="mt-7"
-          :disabled="pending"
+          :disabled="pending || !hydrated"
         >
           {{ pending ? 'Входимо…' : 'Увійти' }}
         </CapsuleButton>

@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'bare' })
 useHead({ title: 'Вхід · Tsubomi' })
 
-const { fetch: refreshSession } = useUserSession()
+const { fetch: refreshSession, user } = useUserSession()
 
 const email = ref('')
 const password = ref('')
@@ -19,12 +19,12 @@ async function submit() {
   error.value = ''
   pending.value = true
   try {
-    const { role } = await $fetch('/api/auth/login', {
+    await $fetch('/api/auth/login', {
       method: 'POST',
       body: { email: email.value, password: password.value },
     })
     await refreshSession()
-    await navigateTo(homePath(role))
+    if (user.value) await navigateTo(startPath(user.value))
   }
   catch (e: unknown) {
     const status = (e as { statusCode?: number }).statusCode

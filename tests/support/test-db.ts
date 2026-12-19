@@ -14,7 +14,7 @@ export function testDatabaseUrl(): string {
   return url
 }
 
-/** Empties every table and creates the two throwaway accounts. */
+/** Empties every table and creates the two throwaway accounts; the student has seen the intro. */
 export async function resetTestDatabase(url: string) {
   const client = new pg.Client({ connectionString: url })
   await client.connect()
@@ -23,10 +23,22 @@ export async function resetTestDatabase(url: string) {
     await client.query('TRUNCATE "User" CASCADE')
     for (const [user, role] of [[STUDENT, 'STUDENT'], [MENTOR, 'MENTOR']] as const) {
       await client.query(
-        'INSERT INTO "User"(id, email, "passwordHash", name, role) VALUES ($1, $2, $3, $4, $5)',
+        'INSERT INTO "User"(id, email, "passwordHash", name, role, "onboardedAt") VALUES ($1, $2, $3, $4, $5, now())',
         [`test-${role.toLowerCase()}`, user.email, await hash.make(user.password), user.name, role],
       )
     }
+  }
+  finally {
+    await client.end()
+  }
+}
+
+/** Makes the student see the intro again on her next sign-in. */
+export async function showIntroAgain(url: string) {
+  const client = new pg.Client({ connectionString: url })
+  await client.connect()
+  try {
+    await client.query('UPDATE "User" SET "onboardedAt" = NULL WHERE role = \'STUDENT\'')
   }
   finally {
     await client.end()

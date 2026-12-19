@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canRead, canRecordMeeting, canReview, canWrite, checkSource, homePath, isMentorPath, needsSession, type Viewer } from '../shared/utils/access'
+import { canRead, canRecordMeeting, canReview, canWrite, checkSource, homePath, isMentorPath, startPath, needsSession, type Viewer } from '../shared/utils/access'
 
 const student: Viewer = { id: 'student-1', role: 'STUDENT' }
 const otherStudent: Viewer = { id: 'student-2', role: 'STUDENT' }
@@ -37,6 +37,10 @@ describe('access rules', () => {
   it('sends each role to its start page', () => {
     expect(homePath('STUDENT')).toBe('/')
     expect(homePath('MENTOR')).toBe('/mentor')
+    expect(startPath({ role: 'STUDENT', onboarded: false })).toBe('/welcome')
+    expect(startPath({ role: 'STUDENT', onboarded: true })).toBe('/')
+    expect(startPath({ role: 'STUDENT' })).toBe('/')
+    expect(startPath({ role: 'MENTOR', onboarded: false })).toBe('/mentor')
   })
 
   it('detects mentor pages', () => {

@@ -6,6 +6,11 @@ export interface Viewer {
 }
 
 /** Start page for each role. */
+/** Where a signed-in user goes: a student who has not seen the intro goes there first. */
+export function startPath(user: { role: Role, onboarded?: boolean }): string {
+  return user.role === 'STUDENT' && user.onboarded === false ? '/welcome' : homePath(user.role)
+}
+
 export function homePath(role: Role): string {
   return role === 'MENTOR' ? '/mentor' : '/'
 }

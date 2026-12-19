@@ -39,6 +39,13 @@ describe('access by role', () => {
     expect((await student.get('/api/mentor/overview')).status).toBe(403)
   })
 
+  it('only the student finishes the intro', async () => {
+    const mentor = await signIn('mentor')
+    expect((await mentor.post('/api/welcome', {})).status).toBe(403)
+    const student = await signIn('student')
+    expect((await student.post('/api/welcome', {})).status).toBe(204)
+  })
+
   it('logout ends the session', async () => {
     const student = await signIn('student')
     expect((await student.post('/api/auth/logout', {})).status).toBe(200)

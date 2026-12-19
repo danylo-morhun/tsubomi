@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   limiter.reset(ip)
   await setUserSession(event, {
-    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role, onboarded: user.role === 'MENTOR' || !!user.onboardedAt },
     loggedInAt: Date.now(),
   })
   return { role: user.role }

@@ -25,6 +25,21 @@ export function canReview(viewer: Viewer): boolean {
   return viewer.role === 'MENTOR'
 }
 
+export type CheckSource = 'SELF' | 'AI' | 'MENTOR'
+
+/**
+ * Who a rubric tick is recorded for: the mentor always ticks as MENTOR;
+ * the student ticks her own view (SELF) or what the AI said (AI), never as the mentor.
+ */
+export function checkSource(viewer: Viewer, requested?: 'SELF' | 'AI'): CheckSource {
+  return viewer.role === 'MENTOR' ? 'MENTOR' : (requested ?? 'SELF')
+}
+
+/** Only the mentor records the weekly meeting. */
+export function canRecordMeeting(viewer: Viewer): boolean {
+  return viewer.role === 'MENTOR'
+}
+
 /** Pages only the mentor opens. */
 export function isMentorPath(path: string): boolean {
   return path === '/mentor' || path.startsWith('/mentor/')

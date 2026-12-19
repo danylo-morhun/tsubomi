@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canRead, canReview, canWrite, homePath, isMentorPath, needsSession, type Viewer } from '../shared/utils/access'
+import { canRead, canRecordMeeting, canReview, canWrite, checkSource, homePath, isMentorPath, needsSession, type Viewer } from '../shared/utils/access'
 
 const student: Viewer = { id: 'student-1', role: 'STUDENT' }
 const otherStudent: Viewer = { id: 'student-2', role: 'STUDENT' }
@@ -21,6 +21,17 @@ describe('access rules', () => {
   it('only the mentor reviews', () => {
     expect(canReview(mentor)).toBe(true)
     expect(canReview(student)).toBe(false)
+  })
+
+  it('records rubric ticks for the right person', () => {
+    expect(checkSource(mentor, 'SELF')).toBe('MENTOR')
+    expect(checkSource(student)).toBe('SELF')
+    expect(checkSource(student, 'AI')).toBe('AI')
+  })
+
+  it('only the mentor records the meeting', () => {
+    expect(canRecordMeeting(mentor)).toBe(true)
+    expect(canRecordMeeting(student)).toBe(false)
   })
 
   it('sends each role to its start page', () => {

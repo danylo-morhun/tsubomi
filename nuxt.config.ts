@@ -33,6 +33,8 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Marker file touched by the backup job after a good dump (NUXT_BACKUP_MARKER); empty: not reported.
+    backupMarker: '',
     session: {
       maxAge: 60 * 60 * 24 * 30,
     },

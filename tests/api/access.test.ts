@@ -4,7 +4,9 @@ import { ApiClient, signIn } from './client'
 describe('access by role', () => {
   it('every API route needs a session, except health and login', async () => {
     const anon = new ApiClient()
-    expect((await anon.get('/api/health')).status).toBe(200)
+    const health = await anon.get('/api/health')
+    expect(health.status).toBe(200)
+    expect(health.body).toMatchObject({ ok: true, backup: { fresh: true } })
     for (const path of ['/api/progress', '/api/submissions', '/api/glossary', '/api/quiz/1', '/api/mentor/overview']) {
       expect((await anon.get(path)).status, path).toBe(401)
     }

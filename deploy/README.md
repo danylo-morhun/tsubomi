@@ -54,7 +54,8 @@ changes after the next deploy. Set in `shared/.env`:
 - `NUXT_STUDIO_AUTH_SESSION_SECRET`: `openssl rand -hex 32`
 - `NUXT_STUDIO_GIT_GITHUB_TOKEN`: fine-grained token, content repository only, Contents read and write
 
-without them the link is hidden and the editor stays off.
+without them the link is hidden and the editor stays off. `STUDIO_REPO_*` are read at build time:
+a deploy reuses an already built release, so they take effect with the next app or content commit.
 
 ## accounts
 

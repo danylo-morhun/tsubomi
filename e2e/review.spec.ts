@@ -1,15 +1,18 @@
 import { expect, signIn, test } from './fixtures'
 
-test('the student hands in work, the mentor reviews it, the student sees the feedback', async ({ page, browser }) => {
+test('the student hands in a draft with her ticks, the mentor leaves a line, the student sees it', async ({ page, browser }) => {
   await signIn(page, 'student')
   await page.goto('/weeks/1/2')
-  await page.getByRole('button', { name: 'Здати роботу' }).click()
+  await page.getByRole('button', { name: /Самоперевірка і здача/ }).click()
+  await page.getByRole('button', { name: 'Здати чернетку' }).click()
   await page.getByLabel('Посилання').fill('docs.google.com/x')
   await page.getByRole('button', { name: 'Здати', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText(/https:\/\//)
   await page.getByLabel('Посилання').fill('https://docs.google.com/document/d/abc')
+  await page.getByRole('checkbox', { name: /Усі 6 частин сайту/ }).click()
+  await expect(page.getByRole('checkbox', { name: /Усі 6 частин сайту/ })).toHaveAttribute('aria-checked', 'true')
   await page.getByRole('button', { name: 'Здати', exact: true }).click()
-  await expect(page.getByText('На перевірці')).toBeVisible()
+  await expect(page.getByText('Заняття зроблено.')).toBeVisible()
 
   const mentorContext = await browser.newContext()
   const mentor = await mentorContext.newPage()
@@ -22,6 +25,6 @@ test('the student hands in work, the mentor reviews it, the student sees the fee
   await mentorContext.close()
 
   await page.reload()
-  await expect(page.getByText('Треба доробити')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Відгук ментора' })).toBeVisible()
   await expect(page.getByText('Додай рядок про акаунт.')).toBeVisible()
 })

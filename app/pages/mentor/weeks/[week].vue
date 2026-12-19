@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ wide: true })
 // The weekly meeting, top to bottom in the order it runs: explain without notes, the document
 // by its criteria, her questions, the decision. Saving shows her the result.
 const route = useRoute()
@@ -82,7 +83,10 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
       :chip="saved ? 'Записано' : undefined"
       title-in-content
     />
-    <LobeField bleed>
+    <LobeField
+      bleed
+      content-class="lg:max-w-[40rem]"
+    >
       <p class="mb-2 text-label font-semibold">
         ~30 хв
       </p>
@@ -115,8 +119,9 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
       />
     </LobeField>
 
+    <!-- Desktop: the document on the left, her questions on the right, the decision across both. -->
     <form
-      class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]"
+      class="px-5 pt-1 pb-4 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:[&>*:nth-child(2)]:border-t-0"
       @submit.prevent="save"
     >
       <section aria-labelledby="doc-title">
@@ -192,53 +197,56 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
         </ul>
       </section>
 
-      <fieldset class="grid gap-4">
-        <legend class="disp mb-3 text-title">
-          Рішення
-        </legend>
-        <div class="flex flex-wrap gap-2">
-          <label
-            v-for="option in [{ value: 'NEXT', label: 'Далі' }, { value: 'REPEAT_PART', label: 'Доробити частину' }]"
-            :key="option.value"
-            class="inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 font-semibold transition-colors has-[:checked]:bg-ink has-[:checked]:text-on-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink not-has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-rule)] not-has-[:checked]:hover:bg-lobe-2"
-          >
-            <input
-              v-model="decision"
-              type="radio"
-              name="decision"
-              :value="option.value"
-              class="sr-only"
+      <!-- A fieldset draws its legend into its own border, so the row line sits on a wrapper. -->
+      <div class="lg:col-span-2 lg:max-w-[46rem]">
+        <fieldset class="grid gap-4">
+          <legend class="disp mb-3 text-title">
+            Рішення
+          </legend>
+          <div class="flex flex-wrap gap-2">
+            <label
+              v-for="option in [{ value: 'NEXT', label: 'Далі' }, { value: 'REPEAT_PART', label: 'Доробити частину' }]"
+              :key="option.value"
+              class="inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 font-semibold transition-colors has-[:checked]:bg-ink has-[:checked]:text-on-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink not-has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-rule)] not-has-[:checked]:hover:bg-lobe-2"
             >
-            {{ option.label }}
-          </label>
-        </div>
-        <RubricChecklist
-          v-if="decision === 'REPEAT_PART' && rubric.length"
-          v-model="repeat"
-          :rubric="rubric"
-          legend="Що доробити"
-        />
-        <TextArea
-          v-model="note"
-          label="Нотатка для неї (необов’язково)"
-          name="note"
-          maxlength="4000"
-        />
-        <p
-          v-if="status"
-          role="status"
-          class="-mt-2 px-[22px] text-label font-semibold"
-        >
-          {{ status }}
-        </p>
-        <CapsuleButton
-          type="submit"
-          icon="check"
-          :disabled="pending"
-        >
-          {{ pending ? 'Зберігаю…' : 'Зберегти зустріч' }}
-        </CapsuleButton>
-      </fieldset>
+              <input
+                v-model="decision"
+                type="radio"
+                name="decision"
+                :value="option.value"
+                class="sr-only"
+              >
+              {{ option.label }}
+            </label>
+          </div>
+          <RubricChecklist
+            v-if="decision === 'REPEAT_PART' && rubric.length"
+            v-model="repeat"
+            :rubric="rubric"
+            legend="Що доробити"
+          />
+          <TextArea
+            v-model="note"
+            label="Нотатка для неї (необов’язково)"
+            name="note"
+            maxlength="4000"
+          />
+          <p
+            v-if="status"
+            role="status"
+            class="-mt-2 px-[22px] text-label font-semibold"
+          >
+            {{ status }}
+          </p>
+          <CapsuleButton
+            type="submit"
+            icon="check"
+            :disabled="pending"
+          >
+            {{ pending ? 'Зберігаю…' : 'Зберегти зустріч' }}
+          </CapsuleButton>
+        </fieldset>
+      </div>
     </form>
   </div>
 </template>

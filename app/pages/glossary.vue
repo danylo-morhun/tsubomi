@@ -48,7 +48,7 @@ function openEdit(entry: (typeof entries.value)[number]) {
         Словник
       </h1>
       <p class="max-w-[30ch]">
-        Пиши пояснення своїми словами: так термін запам’ятовується.
+        {{ isStudent ? 'Пиши пояснення своїми словами: так термін запам’ятовується.' : 'Терміни, які вона пояснила своїми словами.' }}
       </p>
       <CapsuleButton
         v-if="isStudent"
@@ -93,7 +93,7 @@ function openEdit(entry: (typeof entries.value)[number]) {
 
       <section>
         <h2 class="disp mb-1.5 text-title">
-          Мої слова
+          {{ isStudent ? 'Мої слова' : 'Її слова' }}
         </h2>
         <p
           v-if="!sorted.length"

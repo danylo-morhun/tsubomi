@@ -12,6 +12,7 @@ const STUDENT_TABS: NavTab[] = [
 const MENTOR_TABS: NavTab[] = [
   { to: '/mentor', label: 'Огляд', icon: 'person' },
   { to: '/weeks', label: 'Тижні', icon: 'weeks' },
+  { to: '/glossary', label: 'Словник', icon: 'words' },
   { to: '/portfolio', label: 'Портфоліо', icon: 'portfolio' },
 ]
 

@@ -23,3 +23,11 @@ test('glossary: a week term needs her own explanation; add and edit an own word'
   await expect(page.getByText('Крайній строк.')).toBeVisible()
   await expect(page.getByText('— deadline')).toBeVisible()
 })
+
+test('glossary: the mentor reads it from the nav without editing', async ({ page }) => {
+  await signIn(page, 'mentor')
+  await page.getByRole('link', { name: 'Словник' }).filter({ visible: true }).click()
+  await expect(page).toHaveURL('/glossary')
+  await expect(page.getByRole('heading', { name: 'Її слова' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Додати слово' })).toHaveCount(0)
+})

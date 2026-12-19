@@ -67,21 +67,7 @@ export function useCourse() {
     }
   }
 
-  /** Optimistic: the mark flips at once and rolls back if the server refuses. */
-  async function setDone(dayId: string, value: boolean) {
-    const before = progress.value.doneDayIds
-    progress.value = {
-      doneDayIds: value ? [...before.filter(id => id !== dayId), dayId] : before.filter(id => id !== dayId),
-    }
-    try {
-      await $fetch('/api/progress', { method: 'POST', body: { dayId, done: value } })
-    }
-    catch {
-      progress.value = { doneDayIds: before }
-    }
-  }
-
-  return { ready, days: ordered, weeks, done, today, canMark, daysOfWeek, progressOf, marksOf, overall, promptFor, setDone }
+  return { ready, days: ordered, weeks, done, today, canMark, daysOfWeek, progressOf, marksOf, overall, promptFor }
 }
 
 /** A day as screens see it: content fields coerced, plus length, hand-in flag and first prompt. */

@@ -1,16 +1,14 @@
 <script setup lang="ts">
 const route = useRoute()
 const { ready, days } = useCourse()
-await ready
-
+const cycle = useCycle()
+const work = useSubmissions()
+await Promise.all([ready, cycle.ready, work.ready])
 const day = computed(() => days.value.find(d => d.week === Number(route.params.week) && d.weekday === Number(route.params.day)))
-
 if (!day.value) {
-  throw createError({ statusCode: 404, message: 'День не знайдено' })
+  throw createError({ statusCode: 404, message: 'Заняття не знайдено' })
 }
-
-const hasBody = computed(() => (day.value?.body?.value?.length ?? 0) > 0)
-useHead({ title: () => `${day.value?.title ?? 'День'} · Tsubomi` })
+useHead({ title: () => `${day.value?.title ?? 'Заняття'} · Tsubomi` })
 </script>
 
 <template>
@@ -18,21 +16,16 @@ useHead({ title: () => `${day.value?.title ?? 'День'} · Tsubomi` })
     <PageHeader
       :title="day.title"
       :back="{ to: `/weeks/${day.week}`, label: `Назад до тижня ${day.week}` }"
-      :chip="`Тиждень ${day.week} · ${weekdayName(day.weekday)}`"
+      :chip="`Тиждень ${day.week} · заняття ${day.weekday}`"
       title-in-content
     />
-    <DayLobe :day="day" />
-
-    <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
-      <HandInSection
-        v-if="day.needsDocument"
-        :day-id="day.dayId"
-      />
-      <ContentRenderer
-        v-if="hasBody"
-        :value="day"
-        class="day-prose"
-      />
-    </div>
+    <MeetingScreen
+      v-if="day.kind === 'mentor'"
+      :day="day"
+    />
+    <StepScreen
+      v-else
+      :day="day"
+    />
   </div>
 </template>

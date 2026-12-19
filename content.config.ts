@@ -38,6 +38,8 @@ const promptRef = z.object({
   text: z.string().optional(),
 })
 
+// Top-level numbers are plain z.number(): with .int() Nuxt Content makes a TEXT column, the rows
+// then carry strings, and Studio sees every such file as changed on GitHub.
 const rubricItem = z.object({ id: z.string(), text: z.string() })
 
 const step = z.object({
@@ -59,7 +61,7 @@ export default defineContentConfig({
       type: 'page',
       source: source('weeks/*/index.md'),
       schema: z.object({
-        number: z.number().int().min(1),
+        number: z.number().min(1),
         goal: z.string(),
         artifact: z.object({
           title: z.string(),
@@ -86,8 +88,8 @@ export default defineContentConfig({
       source: source('weeks/*/*.md', ['weeks/*/index.md']),
       schema: z.object({
         dayId: z.string(),
-        week: z.number().int().min(1),
-        weekday: z.number().int().min(1).max(5),
+        week: z.number().min(1),
+        weekday: z.number().min(1).max(5),
         kind: z.enum(['learn', 'draft', 'review', 'transfer', 'mentor']),
         summary: z.string(),
         handIn: z.enum(['none', 'draft', 'final']),

@@ -40,8 +40,21 @@ migrations stay additive, so the previous release runs on the newer schema.
 
 ## update content
 
-push to the content repository, then run a deploy: content is read at build time, and the release
-name holds the content commit, so a new content commit builds a new release even when the app is unchanged.
+push to the content repository (files under its `content/` folder), or edit in the content editor,
+then run a deploy: content is read at build time, and the release name holds the content commit,
+so a new content commit builds a new release even when the app is unchanged.
+
+## content editor
+
+Nuxt Studio at `/_studio`, mentor only: the sidebar link "Редагувати курс" signs in through the app
+session (`/api/studio/enter`). Publish commits straight to the content repository's `main`; the site
+changes after the next deploy. Set in `shared/.env`:
+
+- `STUDIO_REPO_OWNER`, `STUDIO_REPO_NAME`: the content repository (read at build time)
+- `NUXT_STUDIO_AUTH_SESSION_SECRET`: `openssl rand -hex 32`
+- `NUXT_STUDIO_GIT_GITHUB_TOKEN`: fine-grained token, content repository only, Contents read and write
+
+without them the link is hidden and the editor stays off.
 
 ## accounts
 

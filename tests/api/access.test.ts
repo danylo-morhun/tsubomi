@@ -19,6 +19,12 @@ describe('access by role', () => {
     expect((await student.get('/__nuxt_content/days/sql_dump.txt')).status).toBe(200)
   })
 
+  it('only the mentor may open the content editor', async () => {
+    expect((await new ApiClient().get('/api/studio/enter')).status).toBe(401)
+    const student = await signIn('student')
+    expect((await student.get('/api/studio/enter')).status).toBe(403)
+  })
+
   it('a wrong password is refused', async () => {
     const anon = new ApiClient()
     expect((await anon.post('/api/auth/login', { email: 'student@example.com', password: 'wrong-password' })).status).toBe(401)

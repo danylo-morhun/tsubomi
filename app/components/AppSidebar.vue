@@ -3,6 +3,8 @@
 const { tabs, isCurrent } = useNavTabs()
 const { user } = useUserSession()
 const logout = useLogout()
+// The content editor exists only when the build named a content repository.
+const canEdit = computed(() => user.value?.role === 'MENTOR' && !!useRuntimeConfig().public.studio?.repository?.repo)
 </script>
 
 <template>
@@ -33,6 +35,13 @@ const logout = useLogout()
         <p class="truncate text-label font-semibold">
           {{ user?.name }}
         </p>
+        <a
+          v-if="canEdit"
+          href="/api/studio/enter"
+          class="link-action mr-4 text-label"
+        >
+          Редагувати курс
+        </a>
         <NuxtLink
           to="/welcome"
           class="link-action mr-4 text-label"

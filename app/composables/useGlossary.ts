@@ -30,10 +30,5 @@ export function useGlossary() {
     }
   }
 
-  async function addWeekTerms(week: number, terms?: string[]) {
-    await $fetch('/api/glossary/week', { method: 'POST', body: { week, terms } })
-    await query.refresh()
-  }
-
-  return { ready: query.then(() => undefined), entries, add, update, remove, addWeekTerms }
+  return { ready: query.then(() => undefined), entries, add, update, remove }
 }

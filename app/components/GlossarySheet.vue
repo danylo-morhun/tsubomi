@@ -6,6 +6,8 @@ const props = defineProps<{
   entry?: { id: string, term: string, translation: string | null, explanation: string | null, week: number | null } | null
   weeks: { number: number, title: string }[]
   defaultWeek: number | null
+  /** A week term she chose to add: the term is filled in, the explanation is hers. */
+  presetTerm?: string | null
 }>()
 const open = defineModel<boolean>('open', { default: false })
 const { add, update, remove } = useGlossary()
@@ -24,7 +26,7 @@ const CHEVRON = `url("data:image/svg+xml,${encodeURIComponent(
 
 watch(open, (value) => {
   if (!value) return
-  term.value = props.entry?.term ?? ''
+  term.value = props.entry?.term ?? props.presetTerm ?? ''
   translation.value = props.entry?.translation ?? ''
   explanation.value = props.entry?.explanation ?? ''
   week.value = props.entry ? props.entry.week : props.defaultWeek
@@ -53,7 +55,7 @@ async function run(action: () => Promise<unknown>) {
 }
 
 function onSubmit() {
-  const parsed = glossaryEntrySchema.safeParse({
+  const parsed = (props.entry ? glossaryEntrySchema : glossaryCreateSchema).safeParse({
     term: term.value, translation: translation.value, explanation: explanation.value, week: week.value,
   })
   if (!parsed.success) {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Personal glossary: words in her own words, and the current week's terms in one tap.
+// Personal glossary: words in her own words. A week term opens the sheet with the term filled in.
 useHead({ title: 'Словник · Tsubomi' })
 const { user } = useUserSession()
 const { ready, weeks, today } = useCourse()
-const { ready: glossaryReady, entries, addWeekTerms } = useGlossary()
+const { ready: glossaryReady, entries } = useGlossary()
 await Promise.all([ready, glossaryReady])
 
 const isStudent = computed(() => user.value?.role === 'STUDENT')
@@ -17,11 +17,11 @@ const countLabel = computed(() => `${entries.value.length} ${pluralUk(entries.va
 
 const sheetOpen = ref(false)
 const editing = ref<(typeof entries.value)[number] | null>(null)
-const adding = ref<string | null>(null)
-const note = ref('')
+const preset = ref<string | null>(null)
 
-function openNew() {
+function openNew(term: string | null = null) {
   editing.value = null
+  preset.value = term
   sheetOpen.value = true
 }
 
@@ -29,22 +29,6 @@ function openEdit(entry: (typeof entries.value)[number]) {
   if (!isStudent.value) return
   editing.value = entry
   sheetOpen.value = true
-}
-
-async function addTerms(terms?: string[]) {
-  if (!currentWeek.value) return
-  adding.value = terms?.[0] ?? '*'
-  note.value = ''
-  try {
-    await addWeekTerms(currentWeek.value.number, terms)
-    note.value = terms ? `«${terms[0]}» у словнику.` : 'Терміни тижня у словнику.'
-  }
-  catch {
-    note.value = 'Не вдалося додати. Спробуй ще раз.'
-  }
-  finally {
-    adding.value = null
-  }
 }
 </script>
 
@@ -70,7 +54,7 @@ async function addTerms(terms?: string[]) {
         v-if="isStudent"
         icon="plus"
         class="mt-6"
-        @click="openNew"
+        @click="openNew()"
       >
         Додати слово
       </CapsuleButton>
@@ -78,19 +62,9 @@ async function addTerms(terms?: string[]) {
 
     <div class="px-5 pt-1 pb-4 [&>*+*]:border-t [&>*+*]:border-rule [&>*]:py-[18px]">
       <section v-if="isStudent && currentWeek && missing.length">
-        <div class="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 class="disp text-title">
-            Терміни тижня {{ currentWeek.number }}
-          </h2>
-          <button
-            type="button"
-            class="link-action cursor-pointer text-label"
-            :disabled="Boolean(adding)"
-            @click="addTerms()"
-          >
-            Додати всі ({{ missing.length }})
-          </button>
-        </div>
+        <h2 class="disp mb-1.5 text-title">
+          Терміни тижня {{ currentWeek.number }}
+        </h2>
         <ul>
           <li
             v-for="item in missing"
@@ -109,22 +83,13 @@ async function addTerms(terms?: string[]) {
               type="button"
               class="grid size-12 cursor-pointer place-items-center rounded-full bg-lobe transition-transform duration-400 ease-spring hover:bg-lobe/80 active:scale-[.94] disabled:opacity-60"
               :aria-label="`Додати «${item.term}» у словник`"
-              :disabled="Boolean(adding)"
-              @click="addTerms([item.term])"
+              @click="openNew(item.term)"
             >
               <AppIcon name="plus" />
             </button>
           </li>
         </ul>
       </section>
-
-      <p
-        v-if="note"
-        role="status"
-        class="text-label font-semibold"
-      >
-        {{ note }}
-      </p>
 
       <section>
         <h2 class="disp mb-1.5 text-title">
@@ -134,7 +99,7 @@ async function addTerms(terms?: string[]) {
           v-if="!sorted.length"
           class="text-ink-2"
         >
-          {{ isStudent ? 'Поки порожньо. Додай перше слово або терміни тижня.' : 'Поки порожньо.' }}
+          {{ isStudent ? 'Додай перше слово, коли зустрінеш незнайоме.' : 'Поки порожньо.' }}
         </p>
         <ul v-else>
           <li
@@ -183,6 +148,7 @@ async function addTerms(terms?: string[]) {
       :entry="editing"
       :weeks="weeks"
       :default-week="currentWeek?.number ?? null"
+      :preset-term="preset"
     />
   </div>
 </template>

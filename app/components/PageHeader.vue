@@ -57,7 +57,7 @@ onBeforeUnmount(() => observer?.disconnect())
   </div>
 
   <header
-    class="relative z-[2] flex items-center justify-between px-5 pt-[calc(18px+env(safe-area-inset-top))] pb-1.5 lg:pt-8"
+    class="relative z-[2] flex items-center justify-between px-5 pt-[calc(18px+env(safe-area-inset-top))] pb-1.5 lg:absolute lg:inset-x-6 lg:top-8 lg:p-0 lg:px-5"
     :class="{ 'lg:hidden': !props.back && !props.chip }"
   >
     <NuxtLink

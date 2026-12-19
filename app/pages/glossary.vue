@@ -53,7 +53,7 @@ function openEdit(entry: (typeof entries.value)[number]) {
       <CapsuleButton
         v-if="isStudent"
         icon="plus"
-        class="mt-6"
+        class="mt-6 lg:max-w-[26rem]"
         @click="openNew()"
       >
         Додати слово

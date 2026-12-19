@@ -15,7 +15,7 @@ const sheetOpen = ref(false)
   <div>
     <LobeField
       bleed
-      content-class="lg:max-w-[40rem]"
+      content-class="lg:*:max-w-[40rem]"
     >
       <p class="mb-2 text-label font-semibold">
         ~10 хв

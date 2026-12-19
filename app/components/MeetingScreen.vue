@@ -32,7 +32,7 @@ const sheetOpen = ref(false)
   <div>
     <LobeField
       bleed
-      content-class="lg:max-w-[40rem]"
+      content-class="lg:*:max-w-[40rem]"
     >
       <BudMark
         class="absolute -top-1 -right-1"

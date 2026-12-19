@@ -85,7 +85,7 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
     />
     <LobeField
       bleed
-      content-class="lg:max-w-[40rem]"
+      content-class="lg:*:max-w-[40rem]"
     >
       <p class="mb-2 text-label font-semibold">
         ~30 хв
@@ -121,7 +121,7 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
 
     <!-- Desktop: the document on the left, her questions on the right, the decision across both. -->
     <form
-      class="px-5 pt-1 pb-4 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12 lg:[&>*:nth-child(2)]:border-t-0"
+      class="px-5 pt-1 pb-4 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start xl:gap-x-12 xl:[&>*:nth-child(2)]:border-t-0"
       @submit.prevent="save"
     >
       <section aria-labelledby="doc-title">
@@ -198,7 +198,7 @@ useHead({ title: () => `Зустріч · тиждень ${week.value?.number} �
       </section>
 
       <!-- A fieldset draws its legend into its own border, so the row line sits on a wrapper. -->
-      <div class="lg:col-span-2 lg:max-w-[46rem]">
+      <div class="lg:max-w-[46rem] xl:col-span-2 xl:max-w-none">
         <fieldset class="grid gap-4">
           <legend class="disp mb-3 text-title">
             Рішення

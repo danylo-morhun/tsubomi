@@ -25,6 +25,10 @@
   --text-display--line-height: 1.02;
   --text-headline: 1.9375rem;
   --text-headline--line-height: 1.02;
+  --text-headline-lg: 2.75rem;
+  --text-headline-lg--line-height: 1.02;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.55;
   --text-title: 1.125rem;
   --text-title--line-height: 1.02;
   --text-wordmark: 1.1875rem;
@@ -150,15 +154,36 @@
   }
 }
 
-/* Regular width: a lobe inside the app column runs to the screen edges (under the sidebar),
-   while its content stays on the column. Unlayered on purpose, so it beats the lobe's padding utilities. Sidebar 17rem, column 46rem with 1.5rem padding. */
+/* A lobe inside the app column (unlayered on purpose, so it beats the lobe's utilities).
+   Below regular width (no sidebar): the field runs to the screen edges, its content stays on the column
+   (600px, 46rem from iPad portrait). Widths use 100cqw of the layout root, so a classic scrollbar is left out.
+   Regular width: the field is a panel beside the sidebar, 12px from the sidebar, the top and the right edge,
+   with the sidebar's 30px radius; its content stays on the column (padding 1.5rem). */
+@media (width < 64rem) {
+  .lobe-bleed {
+    --side: max(0px, calc((100cqw - var(--col-narrow)) / 2));
+    margin-left: calc(-1 * var(--side));
+    margin-right: calc(-1 * var(--side));
+    & > .lobe-body {
+      padding-left: calc(var(--side) + 20px);
+      padding-right: calc(var(--side) + 22px);
+    }
+  }
+}
+
 @media (width >= 64rem) {
   .lobe-bleed {
-    --side: max(1.5rem, calc((100vw - 17rem - var(--col, 46rem)) / 2 + 1.5rem));
-    margin-left: calc(-1 * (var(--side) + 17rem));
-    margin-right: calc(-1 * var(--side));
-    padding-left: calc(var(--side) + 17rem + 20px);
-    padding-right: calc(var(--side) + 22px);
+    --side: max(1.5rem, calc((100cqw - 17rem - var(--col, 52rem)) / 2 + 1.5rem));
+    margin-top: 12px;
+    margin-left: calc(-1 * var(--side));
+    margin-right: calc(12px - var(--side));
+    & > .lobe-body {
+      border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+      &::before { display: none; }
+      padding-top: 88px;
+      padding-left: calc(var(--side) + 20px);
+      padding-right: calc(var(--side) - 12px + 22px);
+    }
   }
 }
 

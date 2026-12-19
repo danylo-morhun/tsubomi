@@ -62,12 +62,9 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
 
 <template>
   <div>
-    <LobeField
-      bleed
-      content-class="lg:max-w-[40rem]"
-    >
+    <LobeField bleed>
       <BudMark
-        class="absolute -top-1 -right-1"
+        class="absolute -top-1 -right-1 lg:top-auto lg:bottom-1 lg:h-[158px] lg:w-[132px]"
         :openness="openness"
         :size="78"
         :label="`Бутон тижня ${props.day.week}: зроблено ${progress.done} з ${progress.total} занять`"
@@ -77,21 +74,22 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
       </p>
       <h1
         data-large-title
-        class="disp mr-[72px] mb-3.5 text-headline text-balance"
+        class="disp mr-[72px] mb-3.5 text-headline text-balance lg:mr-[160px] lg:text-headline-lg"
       >
         {{ step.title }}
       </h1>
-      <p class="mb-[18px] max-w-[32ch]">
+      <p class="mb-[18px] max-w-[32ch] lg:max-w-[46ch] lg:text-lead">
         {{ step.text }}
       </p>
 
       <WarmUp
         v-if="step.type === 'warmup' && canMark && !doneSteps.has(step.id)"
+        class="lg:max-w-[30rem]"
         @finished="next"
       />
       <div
         v-else
-        class="flex flex-col gap-2.5"
+        class="flex flex-col gap-2.5 lg:max-w-[30rem]"
       >
         <template v-if="prompt">
           <div class="rounded-well bg-ground px-4 py-3.5">
@@ -139,7 +137,7 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
           v-if="section"
           class="text-label font-semibold"
         >
-          {{ step.section }} — <span class="lg:hidden">під цим блоком</span><span class="max-lg:hidden">праворуч</span>.
+          {{ step.section }} — <span class="xl:hidden">під цим блоком</span><span class="max-xl:hidden">праворуч</span>.
         </p>
 
         <template v-if="canMark">
@@ -175,18 +173,18 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
          Desktop: the example or template sits beside the steps, so it is in view while she works. -->
     <div
       class="flex flex-col px-5 pt-1 pb-4 [&>*]:py-[18px]"
-      :class="section ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12' : 'lg:max-w-[46rem]'"
+      :class="section ? 'xl:grid xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-16' : 'lg:max-w-[46rem]'"
     >
       <div
         v-if="$slots.default"
-        class="lg:col-start-1"
+        class="empty:hidden xl:col-start-1"
       >
         <slot />
       </div>
       <section
         v-if="section"
         :aria-label="step.section"
-        class="border-rule max-lg:border-t lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:pt-0"
+        class="border-rule max-xl:border-t xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto"
       >
         <h2 class="disp mb-1.5 text-title">
           {{ step.section }}
@@ -204,7 +202,7 @@ function stepState(id: string, i: number): 'done' | 'current' | 'upcoming' {
           <AppIcon name="next" />Готово, далі
         </button>
       </section>
-      <div class="py-0! lg:col-start-1 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t max-lg:[&>*:first-child]:border-t">
+      <div class="py-0! xl:col-start-1 [&>*]:border-rule [&>*]:py-[18px] [&>*+*]:border-t max-xl:[&>*:first-child]:border-t">
         <section
           v-if="work?.mentorComment"
           aria-labelledby="mentor-line"

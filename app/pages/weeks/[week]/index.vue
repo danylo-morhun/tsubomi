@@ -53,7 +53,7 @@ function dayCaption(day: { dayId: string, weekday: number, minutes: number }) {
       >{{ week.number }}</span>
       <h1
         data-large-title
-        class="disp mt-[26px] mb-3 max-w-[8ch] text-display"
+        class="disp mt-[26px] mb-3 max-w-[8ch] text-display lg:max-w-[16ch]"
       >
         {{ week.title }}
       </h1>

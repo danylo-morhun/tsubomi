@@ -1,60 +1,50 @@
 <script setup lang="ts">
-// The one lobe of a screen: pink field running off the top edge, uneven lower coast,
-// 6px halftone band just outside the coast.
-// The shapes stretch to any width; the dots are a CSS background masked by the band shape,
-// so they stay round 6px dots on wide screens.
+// The one lobe of a screen: a pink field running off the top edge that ends in a double-petal coast,
+// a pale underlayer with its own swing peeking out below the field.
+// The coast is a fixed-height strip, so its curves keep their shape at any width.
 const props = withDefaults(defineProps<{
   shape?: 'task' | 'week'
-  /** Inside the app column on regular width: run the field to the screen edges, under the sidebar. */
+  /** Inside the app column: full width on iPad, a panel beside the sidebar on regular width. */
   bleed?: boolean
   contentClass?: string
 }>(), { shape: 'task', bleed: false })
 
-const SHAPES = {
-  task: {
-    viewBox: '0 0 390 600',
-    land: 'M0,40 C40,10 120,30 190,8 C260,-10 330,0 390,0 L390,560 C350,590 280,600 210,585 C150,572 90,598 40,580 C14,570 4,548 0,520 Z',
-    band: 'M0,548 C40,600 110,610 200,596 C280,584 340,606 390,580 L390,560 C350,590 280,600 210,585 C150,572 90,598 40,580 C14,570 4,548 0,520 Z',
-  },
-  week: {
-    viewBox: '0 0 390 360',
-    land: 'M0,0 L390,0 L390,300 C340,340 260,356 190,338 C130,322 70,350 0,330 Z',
-    band: 'M0,330 C70,372 140,356 200,350 C270,344 340,366 390,320 L390,300 C340,340 260,356 190,338 C130,322 70,350 0,330 Z',
-  },
-} as const
-
-const shape = computed(() => SHAPES[props.shape])
-const bandMask = computed(() => `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${shape.value.viewBox}' preserveAspectRatio='none'><path d='${shape.value.band}'/></svg>`,
-)}") 0 0 / 100% 100% no-repeat`)
+const COAST = {
+  under: 'M0,0 L1000,0 L1000,58 C900,80 780,82 660,66 C560,52 470,74 360,80 C250,86 140,70 70,58 C40,53 18,52 0,56 Z',
+  over: 'M0,0 L1000,0 L1000,30 C920,52 820,58 720,44 C620,30 520,50 410,56 C300,62 190,40 110,34 C60,30 25,34 0,40 Z',
+}
 </script>
 
 <template>
   <section
-    class="relative -mt-14 pr-[22px] pl-5"
-    :class="[props.shape === 'week' ? 'min-h-[340px] pt-[82px] pb-[34px]' : 'pt-20 pb-[34px]', { 'lobe-bleed': props.bleed }]"
+    class="relative -mt-14"
+    :class="{ 'lobe-bleed': props.bleed }"
   >
     <div
-      class="absolute inset-0 bg-[radial-gradient(circle,var(--color-pink)_1.3px,transparent_1.5px)] bg-size-[6px_6px]"
-      :style="{ mask: bandMask, WebkitMask: bandMask }"
-      aria-hidden="true"
-    />
+      class="lobe-body relative bg-lobe pr-[22px] pb-2.5 pl-5 before:absolute before:inset-x-0 before:bottom-full before:h-[50vh] before:bg-lobe"
+      :class="props.shape === 'week' ? 'min-h-[300px] pt-[82px]' : 'pt-20'"
+    >
+      <div
+        class="relative"
+        :class="props.contentClass"
+      >
+        <slot />
+      </div>
+    </div>
     <svg
-      class="absolute inset-0 size-full"
-      :viewBox="shape.viewBox"
+      class="block h-16 w-full lg:h-[84px]"
+      viewBox="0 0 1000 84"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
       <path
+        class="fill-lobe-2"
+        :d="COAST.under"
+      />
+      <path
         class="fill-lobe"
-        :d="shape.land"
+        :d="COAST.over"
       />
     </svg>
-    <div
-      class="relative"
-      :class="props.contentClass"
-    >
-      <slot />
-    </div>
   </section>
 </template>

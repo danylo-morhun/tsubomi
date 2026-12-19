@@ -248,7 +248,13 @@ function workLabel(item: { dayId: string, stage: string }) {
         </ul>
       </section>
 
-      <div class="lg:hidden">
+      <div class="flex flex-wrap gap-x-6 gap-y-2 lg:hidden">
+        <NuxtLink
+          to="/welcome"
+          class="link-action"
+        >
+          <AppIcon name="today" />Як це працює
+        </NuxtLink>
         <button
           type="button"
           class="link-action cursor-pointer"

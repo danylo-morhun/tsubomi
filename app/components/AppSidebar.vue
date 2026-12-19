@@ -33,6 +33,12 @@ const logout = useLogout()
         <p class="truncate text-label font-semibold">
           {{ user?.name }}
         </p>
+        <NuxtLink
+          to="/welcome"
+          class="link-action mr-4 text-label"
+        >
+          Як це працює
+        </NuxtLink>
         <button
           type="button"
           class="link-action cursor-pointer text-label"

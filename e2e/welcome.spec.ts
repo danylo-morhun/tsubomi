@@ -1,0 +1,36 @@
+import { showIntroAgain, testDatabaseUrl, STUDENT } from '../tests/support/test-db'
+import { expect, test } from './fixtures'
+
+test('first sign-in shows the intro; she tries the pictures and starts; it does not come back', async ({ page }) => {
+  await showIntroAgain(testDatabaseUrl())
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(STUDENT.email)
+  await page.getByLabel('Пароль').fill(STUDENT.password)
+  await page.getByRole('button', { name: 'Увійти' }).click()
+  await expect(page).toHaveURL('/welcome')
+  await page.goto('/glossary')
+  await expect(page).toHaveURL('/welcome')
+
+  const next = page.getByRole('button', { name: 'Далі', exact: true })
+  await expect(page.getByText('1 з 7')).toBeVisible()
+  await next.click()
+  await page.getByRole('tab', { name: /Заняття 3/ }).click()
+  await expect(page.getByRole('tabpanel')).toContainText('Заняття 3')
+  await next.click()
+  await page.getByRole('button', { name: 'Готово, далі' }).click()
+  await next.click()
+  await page.getByRole('button', { name: 'Скопіювати для чату ШІ' }).click()
+  await expect(page.getByRole('button', { name: 'Скопійовано' })).toBeVisible()
+  await next.click()
+  await page.getByRole('button', { name: 'Показати відповідь' }).click()
+  await page.getByRole('button', { name: 'Ні' }).click()
+  await expect(page.getByText('повернеться вже на наступному занятті')).toBeVisible()
+  await next.click()
+  await expect(page.getByText('Є що обговорити').first()).toBeVisible()
+  await next.click()
+  await page.getByRole('button', { name: 'Почати перше заняття' }).click()
+  await expect(page).toHaveURL('/')
+
+  await page.goto('/glossary')
+  await expect(page).toHaveURL('/glossary')
+})

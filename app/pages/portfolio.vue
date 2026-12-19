@@ -121,7 +121,13 @@ function ticksCaption(ticks: boolean[]) {
       <SoonRow class="px-0!">
         Після 8 тижня тут з’являться показ «чернетка → фінал» і рядок для резюме.
       </SoonRow>
-      <div class="lg:hidden">
+      <div class="flex flex-wrap gap-x-6 gap-y-2 lg:hidden">
+        <NuxtLink
+          to="/welcome"
+          class="link-action"
+        >
+          <AppIcon name="today" />Як це працює
+        </NuxtLink>
         <button
           type="button"
           class="link-action cursor-pointer"

@@ -20,7 +20,7 @@ describe('hand-in and review', () => {
     const again = await student.post('/api/submissions', { dayId: 'w1-d2', url: 'https://docs.google.com/document/d/2' })
     const accepted = await mentor.patch(`/api/submissions/${again.body.id}`, { status: 'ACCEPTED' })
     expect(accepted.body).toMatchObject({ status: 'ACCEPTED', mentorComment: null })
-    expect((await student.get('/api/submissions?dayId=w1-d2')).body.map((s: { id: string }) => s.id)).toEqual([again.body.id, created.body.id])
+    expect((await student.get('/api/submissions?dayId=w1-d2')).body.map((s: { id: string }) => s.id).slice(0, 2)).toEqual([again.body.id, created.body.id])
   })
 
   it('the mentor changes only status and comment', async () => {

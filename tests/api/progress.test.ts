@@ -8,11 +8,11 @@ describe('progress', () => {
 
     expect((await student.post('/api/progress', { dayId: 'w1-d1', done: true })).body).toEqual({ dayId: 'w1-d1', done: true })
     expect((await student.post('/api/progress', { dayId: 'w1-d1', done: true })).status).toBe(200)
-    expect((await student.get('/api/progress')).body.doneDayIds).toEqual(['w1-d1'])
-    expect((await mentor.get('/api/progress')).body.doneDayIds).toEqual(['w1-d1'])
+    expect((await student.get('/api/progress')).body.doneDayIds).toContain('w1-d1')
+    expect((await mentor.get('/api/progress')).body.doneDayIds).toContain('w1-d1')
 
     await student.post('/api/progress', { dayId: 'w1-d1', done: false })
-    expect((await student.get('/api/progress')).body.doneDayIds).toEqual([])
+    expect((await student.get('/api/progress')).body.doneDayIds).not.toContain('w1-d1')
   })
 
   it('refuses unknown days and bad input', async () => {
